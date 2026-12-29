@@ -1,6 +1,6 @@
 import {Search} from 'lucide-react';
 import {useMemo, useState} from 'react';
-import {GLASS_LABELS, MatchTier, RecipeMatch, UserPreferences} from '../types';
+import {MatchTier, RecipeMatch, UserPreferences} from '../types';
 import {CocktailImage} from './CocktailImage';
 
 type FilterTab = 'make-now' | 'substitutes' | 'almost' | 'all';
@@ -279,18 +279,8 @@ function RecipeCard({match, onClick}: RecipeCardProps) {
             <h2 className="truncate text-base font-semibold text-slate-900 group-hover:text-slate-700">
               {recipe.name}
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              {recipe.baseSpirit}
-              <span aria-hidden="true"> · </span>
-              {GLASS_LABELS[recipe.glass]}
-              <span aria-hidden="true"> · </span>
-              {recipe.method}
-              {recipe.source !== 'curated' && (
-                <>
-                  <span aria-hidden="true"> · </span>
-                  {recipe.source === 'cocktaildb' ? 'Imported' : 'Custom'}
-                </>
-              )}
+            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500">
+              {match.matched.map((i) => i.ingredientName).join(', ')}
             </p>
           </div>
           <CocktailImage

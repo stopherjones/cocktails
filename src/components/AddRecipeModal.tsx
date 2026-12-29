@@ -11,7 +11,13 @@ import {
   UnitType,
   UserPreferences,
 } from '../types';
-import {CocktailDbPreview, searchCocktailDb} from '../utils/cocktaildb';
+import {
+  CocktailDbPreview,
+  CocktailDbSummary,
+  filterCocktailDbByIngredient,
+  lookupCocktailDbById,
+  searchCocktailDb,
+} from '../utils/cocktaildb';
 import {matchRecipe, slugifyId} from '../utils/matcher';
 import {parseRecipeText} from '../utils/parser';
 import {formatMeasurement} from '../utils/units';
@@ -19,6 +25,7 @@ import {CocktailImage} from './CocktailImage';
 import {IngredientTypeahead} from './IngredientTypeahead';
 
 type ModalTab = 'paste' | 'manual' | 'cocktaildb';
+type CocktailDbMode = 'name' | 'ingredient';
 
 interface DraftRow {
   key: string;
@@ -98,10 +105,14 @@ export function AddRecipeModal({
   const [formError, setFormError] = useState<string | null>(null);
 
   // CocktailDB state
+  const [cdbMode, setCdbMode] = useState<CocktailDbMode>('name');
   const [cdbQuery, setCdbQuery] = useState('');
   const [cdbLoading, setCdbLoading] = useState(false);
   const [cdbError, setCdbError] = useState<string | null>(null);
   const [cdbResults, setCdbResults] = useState<CocktailDbPreview[] | null>(null);
+  const [cdbSummaries, setCdbSummaries] = useState<CocktailDbSummary[] | null>(null);
+  const [cdbPreviewCache, setCdbPreviewCache] = useState<Record<string, CocktailDbPreview>>({});
+  const [cdbBusyId, setCdbBusyId] = useState<string | null>(null);
   const [importedIds, setImportedIds] = useState<Set<string>>(new Set());
 
   const ingredientMap = useMemo(
@@ -144,8 +155,12 @@ export function AddRecipeModal({
       setGarnish('');
       setInstructionsText('');
       setRows([createEmptyRow(), createEmptyRow()]);
+      setCdbMode('name');
       setCdbQuery('');
       setCdbResults(null);
+      setCdbSummaries(null);
+      setCdbPreviewCache({});
+      setCdbBusyId(null);
       setImportedIds(new Set());
     }
   }, [open, editingRecipe, ingredientMap]);
@@ -259,24 +274,72 @@ export function AddRecipeModal({
     onClose();
   }
 
+  function switchCocktailDbMode(nextMode: CocktailDbMode) {
+    if (nextMode === cdbMode) return;
+    setCdbMode(nextMode);
+    setCdbError(null);
+    setCdbResults(null);
+    setCdbSummaries(null);
+  }
+
   async function handleCocktailDbSearch(e: React.FormEvent) {
     e.preventDefault();
     if (!cdbQuery.trim()) return;
     setCdbLoading(true);
     setCdbError(null);
     try {
-      const results = await searchCocktailDb(cdbQuery, allIngredients);
-      setCdbResults(results);
+      if (cdbMode === 'name') {
+        const results = await searchCocktailDb(cdbQuery, allIngredients);
+        setCdbResults(results);
+        setCdbSummaries(null);
+      } else {
+        const summaries = await filterCocktailDbByIngredient(cdbQuery);
+        setCdbSummaries(summaries);
+        setCdbResults(null);
+      }
     } catch (err) {
       setCdbError(
         err instanceof Error
           ? `${err.message} Check your internet connection or paste the recipe manually.`
           : 'Could not reach TheCocktailDB.'
       );
-      setCdbResults([]);
+      setCdbResults(cdbMode === 'name' ? [] : null);
+      setCdbSummaries(cdbMode === 'ingredient' ? [] : null);
     } finally {
       setCdbLoading(false);
     }
+  }
+
+  async function resolvePreview(idDrink: string): Promise<CocktailDbPreview | null> {
+    if (cdbPreviewCache[idDrink]) return cdbPreviewCache[idDrink];
+    setCdbBusyId(idDrink);
+    setCdbError(null);
+    try {
+      const preview = await lookupCocktailDbById(idDrink, allIngredients);
+      if (!preview) {
+        setCdbError('Could not load details for that cocktail from TheCocktailDB.');
+        return null;
+      }
+      setCdbPreviewCache((prev) => ({...prev, [idDrink]: preview}));
+      return preview;
+    } catch (err) {
+      setCdbError(
+        err instanceof Error ? err.message : 'Could not fetch recipe details from TheCocktailDB.'
+      );
+      return null;
+    } finally {
+      setCdbBusyId(null);
+    }
+  }
+
+  async function handlePreviewSummary(idDrink: string) {
+    await resolvePreview(idDrink);
+  }
+
+  async function handleImportSummary(idDrink: string) {
+    const preview = await resolvePreview(idDrink);
+    if (!preview) return;
+    handleImportFromDb(preview);
   }
 
   function handleImportFromDb(preview: CocktailDbPreview) {
@@ -659,6 +722,29 @@ export function AddRecipeModal({
 
           {tab === 'cocktaildb' && (
             <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Search mode">
+                {(
+                  [
+                    {id: 'name', label: 'By Name'},
+                    {id: 'ingredient', label: 'By Ingredient'},
+                  ] as {id: CocktailDbMode; label: string}[]
+                ).map((mode) => (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    aria-pressed={cdbMode === mode.id}
+                    onClick={() => switchCocktailDbMode(mode.id)}
+                    className={`rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                      cdbMode === mode.id
+                        ? 'border-slate-900 bg-slate-900 text-white'
+                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    {mode.label}
+                  </button>
+                ))}
+              </div>
+
               <form onSubmit={handleCocktailDbSearch} className="flex gap-2">
                 <div className="relative flex-1">
                   <Search
@@ -669,7 +755,11 @@ export function AddRecipeModal({
                     type="search"
                     value={cdbQuery}
                     onChange={(e) => setCdbQuery(e.target.value)}
-                    placeholder="Search TheCocktailDB (e.g. Clover Club, Jungle Bird, Spritz)..."
+                    placeholder={
+                      cdbMode === 'name'
+                        ? 'Search by name (e.g. Clover Club, Jungle Bird, Spritz)...'
+                        : 'Search by single ingredient (e.g. Gin, Campari, Bourbon)...'
+                    }
                     className="w-full rounded-lg border border-slate-200 py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
                   />
                 </div>
@@ -689,19 +779,27 @@ export function AddRecipeModal({
                 </div>
               )}
 
-              {cdbResults === null && !cdbLoading && (
+              {cdbResults === null && cdbSummaries === null && !cdbLoading && (
                 <p className="py-8 text-center text-sm text-slate-500">
-                  Optionally pull recipes from TheCocktailDB’s public catalog and save local copies to your Shelfbar library.
+                  {cdbMode === 'name'
+                    ? 'Optionally pull recipes from TheCocktailDB’s public catalog and save local copies to your Shelfbar library.'
+                    : 'Find cocktails containing a single ingredient on TheCocktailDB, then preview or import any recipe to your library.'}
                 </p>
               )}
 
-              {cdbResults !== null && cdbResults.length === 0 && !cdbLoading && !cdbError && (
+              {cdbMode === 'name' && cdbResults !== null && cdbResults.length === 0 && !cdbLoading && !cdbError && (
                 <p className="py-8 text-center text-sm text-slate-500">
                   No matching cocktails found on TheCocktailDB. Try a shorter name or add it manually.
                 </p>
               )}
 
-              {cdbResults && cdbResults.length > 0 && (
+              {cdbMode === 'ingredient' && cdbSummaries !== null && cdbSummaries.length === 0 && !cdbLoading && !cdbError && (
+                <p className="py-8 text-center text-sm text-slate-500">
+                  No cocktails found for that ingredient. Try a standard name like Gin, Vodka, Bourbon, Campari, or Lime juice.
+                </p>
+              )}
+
+              {cdbMode === 'name' && cdbResults && cdbResults.length > 0 && (
                 <div className="divide-y divide-slate-200 rounded-xl border border-slate-200">
                   {cdbResults.map((preview) => {
                     const alreadyImported = importedIds.has(preview.recipe.id);
@@ -770,6 +868,112 @@ export function AddRecipeModal({
                       </div>
                     );
                   })}
+                </div>
+              )}
+
+              {cdbMode === 'ingredient' && cdbSummaries && cdbSummaries.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs text-slate-500 tabular-nums">
+                    {cdbSummaries.length} {cdbSummaries.length === 1 ? 'cocktail' : 'cocktails'} found
+                  </p>
+                  <div className="divide-y divide-slate-200 rounded-xl border border-slate-200">
+                    {cdbSummaries.map((summary) => {
+                      const recipeId = `cdb-${summary.idDrink}`;
+                      const alreadyImported = importedIds.has(recipeId);
+                      const cached = cdbPreviewCache[summary.idDrink];
+                      const isBusy = cdbBusyId === summary.idDrink;
+                      const mergedMap = cached
+                        ? {
+                            ...ingredientMap,
+                            ...Object.fromEntries(cached.newIngredients.map((i) => [i.id, i])),
+                          }
+                        : ingredientMap;
+                      const match = cached
+                        ? matchRecipe(cached.recipe, shelfSet, mergedMap, preferences)
+                        : null;
+
+                      return (
+                        <div
+                          key={summary.idDrink}
+                          className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="flex items-start gap-3 min-w-0">
+                            <CocktailImage
+                              src={summary.strDrinkThumb}
+                              alt={summary.strDrink}
+                              glass={cached?.recipe.glass ?? 'rocks'}
+                              size="thumb"
+                            />
+                            <div className="min-w-0">
+                              <div className="text-sm font-semibold text-slate-900">
+                                {summary.strDrink}
+                              </div>
+                              {cached && match ? (
+                                <>
+                                  <div className="mt-0.5 text-xs text-slate-500">
+                                    {cached.recipe.baseSpirit}
+                                    <span aria-hidden="true"> · </span>
+                                    {GLASS_LABELS[cached.recipe.glass]}
+                                    <span aria-hidden="true"> · </span>
+                                    {cached.recipe.ingredients.length} ingredients
+                                    <span aria-hidden="true"> · </span>
+                                    {match.missingCount === 0 ? (
+                                      <span className="text-emerald-700">Ready with your shelf</span>
+                                    ) : (
+                                      <span>Missing {match.missingCount}</span>
+                                    )}
+                                  </div>
+                                  <div className="mt-1 truncate text-xs text-slate-500">
+                                    {cached.recipe.ingredients
+                                      .map((i) => mergedMap[i.ingredientId]?.name ?? i.ingredientId)
+                                      .join(', ')}
+                                  </div>
+                                </>
+                              ) : (
+                                <div className="mt-0.5 text-xs text-slate-400">
+                                  Tap Preview to load full ingredients
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            {!cached && (
+                              <button
+                                type="button"
+                                onClick={() => handlePreviewSummary(summary.idDrink)}
+                                disabled={isBusy}
+                                className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 whitespace-nowrap hover:bg-slate-50 disabled:opacity-50"
+                              >
+                                {isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Preview'}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleImportSummary(summary.idDrink)}
+                              disabled={alreadyImported || isBusy}
+                              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-colors disabled:opacity-50 ${
+                                alreadyImported
+                                  ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
+                                  : 'bg-slate-900 text-white hover:bg-slate-800'
+                              }`}
+                            >
+                              {alreadyImported ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5" />
+                                  Saved
+                                </>
+                              ) : isBusy ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                'Import'
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </div>

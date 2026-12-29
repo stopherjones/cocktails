@@ -59,6 +59,77 @@ function inferBaseSpirit(ingredients: RecipeIngredient[], allIngredients: Ingred
   return 'Liqueur';
 }
 
+export interface CocktailDbSummary {
+  idDrink: string;
+  strDrink: string;
+  strDrinkThumb?: string;
+}
+
+function drinkToPreview(drink: CocktailDbDrink, allIngredients: IngredientDef[]): CocktailDbPreview {
+  const ingredients: RecipeIngredient[] = [];
+  const newIngredients: IngredientDef[] = [];
+  const newIds = new Set<string>();
+
+  for (let i = 1; i <= 15; i++) {
+    const ingRaw = drink[`strIngredient${i}`];
+    const measRaw = drink[`strMeasure${i}`];
+    if (!ingRaw || !ingRaw.trim()) continue;
+
+    const parsed = parseCocktailDbMeasure(measRaw, ingRaw, allIngredients);
+    let id = parsed.matchedIngredientId;
+
+    if (!id) {
+      id = slugifyId(parsed.ingredientName);
+      if (!newIds.has(id)) {
+        newIds.add(id);
+        newIngredients.push({
+          id,
+          name: parsed.ingredientName,
+          category: 'pantry',
+          isCustom: true,
+        });
+      }
+    }
+
+    ingredients.push({
+      ingredientId: id,
+      amount: parsed.amount,
+      amountMax: parsed.amountMax ?? undefined,
+      unit: parsed.unit,
+      optional: parsed.optional || undefined,
+      note: parsed.note || undefined,
+    });
+  }
+
+  const rawInstructions = (drink.strInstructions ?? '').trim();
+  const steps = rawInstructions
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 2);
+
+  const baseSpirit = inferBaseSpirit(ingredients, [...allIngredients, ...newIngredients]);
+
+  const recipe: Recipe = {
+    id: `cdb-${drink.idDrink}`,
+    externalId: drink.idDrink,
+    name: drink.strDrink,
+    source: 'cocktaildb',
+    glass: mapGlass(drink.strGlass),
+    method: inferMethod(rawInstructions),
+    baseSpirit,
+    description: drink.strCategory
+      ? `Imported from TheCocktailDB (${drink.strCategory}).`
+      : 'Imported from TheCocktailDB.',
+    garnish: '',
+    ingredients,
+    instructions: steps.length > 0 ? steps : ['Combine ingredients and serve as desired.'],
+    imageUrl: drink.strDrinkThumb?.trim() || undefined,
+    createdAt: new Date().toISOString(),
+  };
+
+  return {recipe, newIngredients};
+}
+
 export async function searchCocktailDb(
   query: string,
   allIngredients: IngredientDef[]
@@ -72,73 +143,57 @@ export async function searchCocktailDb(
     throw new Error('Could not reach TheCocktailDB right now.');
   }
 
-  const data = (await res.json()) as {drinks: CocktailDbDrink[] | null};
-  if (!data.drinks || data.drinks.length === 0) {
+  const data = (await res.json()) as {drinks: CocktailDbDrink[] | string | null};
+  if (!Array.isArray(data.drinks) || data.drinks.length === 0) {
     return [];
   }
 
-  return data.drinks.slice(0, 12).map((drink) => {
-    const ingredients: RecipeIngredient[] = [];
-    const newIngredients: IngredientDef[] = [];
-    const newIds = new Set<string>();
+  return data.drinks.slice(0, 12).map((drink) => drinkToPreview(drink, allIngredients));
+}
 
-    for (let i = 1; i <= 15; i++) {
-      const ingRaw = drink[`strIngredient${i}`];
-      const measRaw = drink[`strMeasure${i}`];
-      if (!ingRaw || !ingRaw.trim()) continue;
+export async function filterCocktailDbByIngredient(
+  ingredient: string
+): Promise<CocktailDbSummary[]> {
+  const trimmed = ingredient.trim();
+  if (!trimmed) return [];
 
-      const parsed = parseCocktailDbMeasure(measRaw, ingRaw, allIngredients);
-      let id = parsed.matchedIngredientId;
+  const url = `https://www.thecocktaildb.com/api/json/v1/1/filter.php?i=${encodeURIComponent(trimmed)}`;
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error('Could not reach TheCocktailDB right now.');
+  }
 
-      if (!id) {
-        id = slugifyId(parsed.ingredientName);
-        if (!newIds.has(id)) {
-          newIds.add(id);
-          newIngredients.push({
-            id,
-            name: parsed.ingredientName,
-            category: 'pantry',
-            isCustom: true,
-          });
-        }
-      }
+  const rawText = (await res.text()).trim();
+  if (!rawText) return [];
 
-      ingredients.push({
-        ingredientId: id,
-        amount: parsed.amount,
-        amountMax: parsed.amountMax ?? undefined,
-        unit: parsed.unit,
-        optional: parsed.optional || undefined,
-        note: parsed.note || undefined,
-      });
-    }
+  const data = JSON.parse(rawText) as {drinks: CocktailDbDrink[] | string | null};
+  if (!Array.isArray(data.drinks) || data.drinks.length === 0) {
+    return [];
+  }
 
-    const rawInstructions = (drink.strInstructions ?? '').trim();
-    const steps = rawInstructions
-      .split(/(?<=[.!?])\s+/)
-      .map((s) => s.trim())
-      .filter((s) => s.length > 2);
+  return data.drinks
+    .filter((d) => d.idDrink && d.strDrink)
+    .map((d) => ({
+      idDrink: d.idDrink,
+      strDrink: d.strDrink,
+      strDrinkThumb: d.strDrinkThumb?.trim() || undefined,
+    }));
+}
 
-    const baseSpirit = inferBaseSpirit(ingredients, [...allIngredients, ...newIngredients]);
+export async function lookupCocktailDbById(
+  idDrink: string,
+  allIngredients: IngredientDef[]
+): Promise<CocktailDbPreview | null> {
+  const url = `https://www.thecocktaildb.com/api/json/v1/1/lookup.php?i=${encodeURIComponent(idDrink)}`;
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error('Could not fetch recipe details from TheCocktailDB.');
+  }
 
-    const recipe: Recipe = {
-      id: `cdb-${drink.idDrink}`,
-      externalId: drink.idDrink,
-      name: drink.strDrink,
-      source: 'cocktaildb',
-      glass: mapGlass(drink.strGlass),
-      method: inferMethod(rawInstructions),
-      baseSpirit,
-      description: drink.strCategory
-        ? `Imported from TheCocktailDB (${drink.strCategory}).`
-        : 'Imported from TheCocktailDB.',
-      garnish: '',
-      ingredients,
-      instructions: steps.length > 0 ? steps : ['Combine ingredients and serve as desired.'],
-      imageUrl: drink.strDrinkThumb?.trim() || undefined,
-      createdAt: new Date().toISOString(),
-    };
+  const data = (await res.json()) as {drinks: CocktailDbDrink[] | string | null};
+  if (!Array.isArray(data.drinks) || data.drinks.length === 0) {
+    return null;
+  }
 
-    return {recipe, newIngredients};
-  });
+  return drinkToPreview(data.drinks[0], allIngredients);
 }
