@@ -1,5 +1,6 @@
 import {CURATED_INGREDIENTS, SUBSTITUTE_RULES} from '../data/ingredients';
 import {
+  CustomSubstituteRule,
   IngredientDef,
   MatchedIngredient,
   MatchStatus,
@@ -49,10 +50,33 @@ function findBestMatch(
   requiredId: string,
   shelfSet: Set<string>,
   ingredientMap: Record<string, IngredientDef>,
-  preferences: UserPreferences
+  preferences: UserPreferences,
+  customSubstitutes: CustomSubstituteRule[]
 ): {status: MatchStatus; matchedWithId?: string; matchedWithName?: string; matchNote?: string} {
   if (shelfSet.has(requiredId)) {
     return {status: 'exact', matchedWithId: requiredId};
+  }
+
+  // 0. User-configured custom substitute rules (highest priority)
+  for (const rule of customSubstitutes) {
+    if (rule.from === requiredId && shelfSet.has(rule.to)) {
+      const sub = ingredientMap[rule.to];
+      return {
+        status: 'swap',
+        matchedWithId: rule.to,
+        matchedWithName: sub?.name ?? formatFallbackName(rule.to),
+        matchNote: 'custom rule',
+      };
+    }
+    if (rule.bidirectional && rule.to === requiredId && shelfSet.has(rule.from)) {
+      const sub = ingredientMap[rule.from];
+      return {
+        status: 'swap',
+        matchedWithId: rule.from,
+        matchedWithName: sub?.name ?? formatFallbackName(rule.from),
+        matchNote: 'custom rule',
+      };
+    }
   }
 
   const requiredDef = ingredientMap[requiredId];
@@ -124,7 +148,8 @@ export function matchRecipe(
   recipe: Recipe,
   shelfSet: Set<string>,
   ingredientMap: Record<string, IngredientDef>,
-  preferences: UserPreferences
+  preferences: UserPreferences,
+  customSubstitutes: CustomSubstituteRule[] = []
 ): RecipeMatch {
   const matched: MatchedIngredient[] = [];
   const substituted: MatchedIngredient[] = [];
@@ -133,7 +158,13 @@ export function matchRecipe(
   for (const item of recipe.ingredients) {
     const def = ingredientMap[item.ingredientId];
     const ingredientName = def?.name ?? formatFallbackName(item.ingredientId);
-    const result = findBestMatch(item.ingredientId, shelfSet, ingredientMap, preferences);
+    const result = findBestMatch(
+      item.ingredientId,
+      shelfSet,
+      ingredientMap,
+      preferences,
+      customSubstitutes
+    );
 
     if (result.status === 'exact') {
       matched.push({item, ingredientName, status: 'exact', matchedWithId: result.matchedWithId});
@@ -192,7 +223,8 @@ export function countRecipesUnlockedBy(
   recipes: Recipe[],
   shelfIds: string[],
   ingredientMap: Record<string, IngredientDef>,
-  preferences: UserPreferences
+  preferences: UserPreferences,
+  customSubstitutes: CustomSubstituteRule[] = []
 ): number {
   const currentSet = new Set(shelfIds);
   if (currentSet.has(ingredientId)) {
@@ -203,11 +235,11 @@ export function countRecipesUnlockedBy(
 
   let unlocked = 0;
   for (const recipe of recipes) {
-    const before = matchRecipe(recipe, currentSet, ingredientMap, preferences);
+    const before = matchRecipe(recipe, currentSet, ingredientMap, preferences, customSubstitutes);
     if (before.missingCount === 0) {
       continue;
     }
-    const after = matchRecipe(recipe, withAddedSet, ingredientMap, preferences);
+    const after = matchRecipe(recipe, withAddedSet, ingredientMap, preferences, customSubstitutes);
     if (after.missingCount === 0) {
       unlocked += 1;
     }

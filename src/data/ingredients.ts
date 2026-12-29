@@ -527,24 +527,6 @@ export const INGREDIENT_MAP: Record<string, IngredientDef> = Object.fromEntries(
   CURATED_INGREDIENTS.map((item) => [item.id, item])
 );
 
-// Starter essentials pack for quick first-run onboarding
-export const STARTER_SHELF_IDS: string[] = [
-  'gin',
-  'vodka',
-  'white-rum',
-  'bourbon',
-  'sweet-vermouth',
-  'triple-sec',
-  'lime-juice',
-  'lemon-juice',
-  'simple-syrup',
-  'angostura-bitters',
-  'club-soda',
-  'tonic-water',
-  'cola',
-  'lemon-lime-soda',
-];
-
 // Explicit directional substitute rules beyond automatic same-family matching.
 // `from`: ingredient required by recipe
 // `to`: ingredient user has on their shelf

@@ -15,6 +15,7 @@ import {CocktailDbPreview, searchCocktailDb} from '../utils/cocktaildb';
 import {matchRecipe, slugifyId} from '../utils/matcher';
 import {parseRecipeText} from '../utils/parser';
 import {formatMeasurement} from '../utils/units';
+import {CocktailImage} from './CocktailImage';
 import {IngredientTypeahead} from './IngredientTypeahead';
 
 type ModalTab = 'paste' | 'manual' | 'cocktaildb';
@@ -250,6 +251,7 @@ export function AddRecipeModal({
       ingredients: finalIngredients,
       instructions: instructions.length > 0 ? instructions : ['Combine ingredients and serve chilled.'],
       externalId: editingRecipe?.externalId,
+      imageUrl: editingRecipe?.imageUrl,
       createdAt: editingRecipe?.createdAt ?? new Date().toISOString(),
     };
 
@@ -309,8 +311,8 @@ export function AddRecipeModal({
 
         {/* Mode tabs (only when creating) */}
         {!editingRecipe && (
-          <div className="border-b border-slate-200 bg-slate-50 px-6 py-2.5">
-            <div className="inline-flex items-center gap-1 rounded-lg bg-slate-200/70 p-1">
+          <div className="border-b border-slate-200 bg-slate-50 px-6 py-3">
+            <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Add recipe method">
               {(
                 [
                   {id: 'paste', label: 'Paste & Parse'},
@@ -321,11 +323,13 @@ export function AddRecipeModal({
                 <button
                   key={t.id}
                   type="button"
+                  role="tab"
+                  aria-selected={tab === t.id}
                   onClick={() => setTab(t.id)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
                     tab === t.id
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'border-slate-900 bg-slate-900 text-white'
+                      : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-100'
                   }`}
                 >
                   {t.label}
@@ -712,27 +716,35 @@ export function AddRecipeModal({
                         key={preview.recipe.id}
                         className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
                       >
-                        <div className="min-w-0">
-                          <div className="text-sm font-semibold text-slate-900">
-                            {preview.recipe.name}
-                          </div>
-                          <div className="mt-0.5 text-xs text-slate-500">
-                            {preview.recipe.baseSpirit}
-                            <span aria-hidden="true"> · </span>
-                            {GLASS_LABELS[preview.recipe.glass]}
-                            <span aria-hidden="true"> · </span>
-                            {preview.recipe.ingredients.length} ingredients
-                            <span aria-hidden="true"> · </span>
-                            {match.missingCount === 0 ? (
-                              <span className="text-emerald-700">Ready with your shelf</span>
-                            ) : (
-                              <span>Missing {match.missingCount}</span>
-                            )}
-                          </div>
-                          <div className="mt-1 truncate text-xs text-slate-500">
-                            {preview.recipe.ingredients
-                              .map((i) => mergedMap[i.ingredientId]?.name ?? i.ingredientId)
-                              .join(', ')}
+                        <div className="flex items-start gap-3 min-w-0">
+                          <CocktailImage
+                            src={preview.recipe.imageUrl}
+                            alt={preview.recipe.name}
+                            glass={preview.recipe.glass}
+                            size="thumb"
+                          />
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold text-slate-900">
+                              {preview.recipe.name}
+                            </div>
+                            <div className="mt-0.5 text-xs text-slate-500">
+                              {preview.recipe.baseSpirit}
+                              <span aria-hidden="true"> · </span>
+                              {GLASS_LABELS[preview.recipe.glass]}
+                              <span aria-hidden="true"> · </span>
+                              {preview.recipe.ingredients.length} ingredients
+                              <span aria-hidden="true"> · </span>
+                              {match.missingCount === 0 ? (
+                                <span className="text-emerald-700">Ready with your shelf</span>
+                              ) : (
+                                <span>Missing {match.missingCount}</span>
+                              )}
+                            </div>
+                            <div className="mt-1 truncate text-xs text-slate-500">
+                              {preview.recipe.ingredients
+                                .map((i) => mergedMap[i.ingredientId]?.name ?? i.ingredientId)
+                                .join(', ')}
+                            </div>
                           </div>
                         </div>
 

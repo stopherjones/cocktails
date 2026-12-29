@@ -48,6 +48,13 @@ export interface SubstituteRule {
   note?: string;
 }
 
+export interface CustomSubstituteRule {
+  id: string;
+  from: string;
+  to: string;
+  bidirectional: boolean;
+}
+
 export interface RecipeIngredient {
   ingredientId: string;
   amount: number | null;
@@ -84,14 +91,8 @@ export interface Recipe {
   ingredients: RecipeIngredient[];
   instructions: string[];
   externalId?: string;
+  imageUrl?: string;
   createdAt?: string;
-}
-
-export interface ShoppingItem {
-  id: string;
-  ingredientId: string;
-  note?: string;
-  addedAt: string;
 }
 
 export interface UserPreferences {
@@ -108,9 +109,8 @@ export interface PersistedState {
   customRecipes: Recipe[];
   curatedOverrides: Record<string, Recipe>;
   hiddenCuratedIds: string[];
-  shoppingList: ShoppingItem[];
+  customSubstitutes: CustomSubstituteRule[];
   preferences: UserPreferences;
-  hasDismissedStarter: boolean;
 }
 
 export type MatchStatus = 'exact' | 'family' | 'swap' | 'citrus' | 'missing' | 'optional';
@@ -135,7 +135,7 @@ export interface RecipeMatch {
   missingCount: number;
 }
 
-export type AppView = 'recipes' | 'shelf' | 'shopping' | 'backup';
+export type AppView = 'recipes' | 'shelf' | 'backup';
 
 export const CATEGORY_LABELS: Record<IngredientCategory, string> = {
   spirit: 'Base Spirits',

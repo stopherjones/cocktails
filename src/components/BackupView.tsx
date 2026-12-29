@@ -61,12 +61,12 @@ export function BackupView({
           Backup & Restore
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Your shelf, shopping list, and custom recipes stay in your browser’s local storage. Export a JSON file anytime to back up or move to another device.
+          Your shelf and custom recipes stay in your browser’s local storage. Export a JSON file anytime to back up or move to another device.
         </p>
       </div>
 
       {/* Summary metrics */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-3 gap-4">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="font-mono text-2xl font-semibold tabular-nums text-slate-900">
             {state.shelfIds.length}
@@ -84,12 +84,6 @@ export function BackupView({
             {state.customRecipes.length}
           </div>
           <div className="mt-1 text-xs text-slate-500">Saved custom</div>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="font-mono text-2xl font-semibold tabular-nums text-slate-900">
-            {state.shoppingList.length}
-          </div>
-          <div className="mt-1 text-xs text-slate-500">Shopping list</div>
         </div>
       </div>
 
@@ -163,8 +157,6 @@ export function BackupView({
                 {pendingImport.state.shelfIds.length} shelf items
                 <span aria-hidden="true"> · </span>
                 {pendingImport.state.customRecipes.length} custom recipes
-                <span aria-hidden="true"> · </span>
-                {pendingImport.state.shoppingList.length} shopping items
                 {pendingImport.exportedAt && (
                   <>
                     <span aria-hidden="true"> · </span>
@@ -213,7 +205,7 @@ export function BackupView({
         <div>
           <h2 className="text-base font-semibold text-slate-900">Reset Local Data</h2>
           <p className="mt-1 text-sm text-slate-600">
-            Clear your shelf, shopping list, and custom recipes, restoring the original curated cocktail list.
+            Clear your shelf and custom recipes, restoring the original curated cocktail list.
           </p>
         </div>
 

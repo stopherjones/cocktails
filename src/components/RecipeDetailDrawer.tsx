@@ -1,18 +1,16 @@
-import {Check, Copy, Minus, Pencil, Plus, Trash2, X} from 'lucide-react';
+import {Copy, Minus, Pencil, Plus, Trash2, X} from 'lucide-react';
 import {useEffect, useState} from 'react';
 import {GLASS_LABELS, Recipe, RecipeMatch, UserPreferences} from '../types';
 import {formatMeasurement} from '../utils/units';
+import {CocktailImage} from './CocktailImage';
 import {GlassIcon} from './GlassIcon';
 
 interface RecipeDetailDrawerProps {
   match: RecipeMatch | null;
   preferences: UserPreferences;
-  shoppingIds: Set<string>;
   onClose: () => void;
   onToggleUnit: (unit: 'oz' | 'ml') => void;
   onAddToShelf: (ingredientId: string) => void;
-  onAddToShopping: (ingredientId: string) => void;
-  onAddAllMissingToShopping: (ingredientIds: string[]) => void;
   onEdit: (recipe: Recipe) => void;
   onDuplicate: (recipe: Recipe) => void;
   onDelete: (recipe: Recipe) => void;
@@ -21,12 +19,9 @@ interface RecipeDetailDrawerProps {
 export function RecipeDetailDrawer({
   match,
   preferences,
-  shoppingIds,
   onClose,
   onToggleUnit,
   onAddToShelf,
-  onAddToShopping,
-  onAddAllMissingToShopping,
   onEdit,
   onDuplicate,
   onDelete,
@@ -51,7 +46,6 @@ export function RecipeDetailDrawer({
   if (!match) return null;
 
   const {recipe, tier, matched, missingRequired, substituted} = match;
-  const unboughtMissing = missingRequired.filter((m) => !shoppingIds.has(m.item.ingredientId));
 
   let statusText = 'Ready to make';
   let statusClass = 'text-emerald-700';
@@ -106,6 +100,15 @@ export function RecipeDetailDrawer({
 
         {/* Scrollable body */}
         <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+          {recipe.imageUrl && (
+            <CocktailImage
+              src={recipe.imageUrl}
+              alt={recipe.name}
+              glass={recipe.glass}
+              size="hero"
+            />
+          )}
+
           {recipe.description && (
             <p className="text-sm leading-relaxed text-slate-600">{recipe.description}</p>
           )}
@@ -183,18 +186,7 @@ export function RecipeDetailDrawer({
 
           {/* Ingredients section */}
           <section className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-slate-900">Ingredients</h3>
-              {unboughtMissing.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => onAddAllMissingToShopping(unboughtMissing.map((m) => m.item.ingredientId))}
-                  className="text-xs font-medium text-slate-700 underline underline-offset-2 hover:text-slate-900"
-                >
-                  Add all {unboughtMissing.length} missing to list
-                </button>
-              )}
-            </div>
+            <h3 className="text-sm font-semibold text-slate-900">Ingredients</h3>
 
             <ul className="divide-y divide-slate-100 border-y border-slate-200">
               {matched.map((entry, idx) => {
@@ -205,7 +197,6 @@ export function RecipeDetailDrawer({
                   preferences.unit,
                   servings
                 );
-                const onList = shoppingIds.has(entry.item.ingredientId);
                 const isSub =
                   entry.status === 'family' || entry.status === 'swap' || entry.status === 'citrus';
 
@@ -254,20 +245,6 @@ export function RecipeDetailDrawer({
                         >
                           + Shelf
                         </button>
-                        {onList ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-1 text-xs text-emerald-700 whitespace-nowrap">
-                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                            On list
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => onAddToShopping(entry.item.ingredientId)}
-                            className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 whitespace-nowrap hover:border-slate-400 hover:bg-slate-50 transition-colors"
-                          >
-                            + List
-                          </button>
-                        )}
                       </div>
                     )}
                   </li>

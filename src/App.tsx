@@ -5,10 +5,9 @@ import {BackupView} from './components/BackupView';
 import {RecipeDetailDrawer} from './components/RecipeDetailDrawer';
 import {RecipesView} from './components/RecipesView';
 import {ShelfView} from './components/ShelfView';
-import {ShoppingListView} from './components/ShoppingListView';
-import {STARTER_SHELF_IDS} from './data/ingredients';
 import {
   AppView,
+  CustomSubstituteRule,
   IngredientCategory,
   IngredientDef,
   PersistedState,
@@ -32,7 +31,6 @@ interface ToastState {
 const NAV_ITEMS: {id: AppView; label: string}[] = [
   {id: 'recipes', label: 'Recipes'},
   {id: 'shelf', label: 'My Shelf'},
-  {id: 'shopping', label: 'Shopping List'},
   {id: 'backup', label: 'Backup'},
 ];
 
@@ -71,14 +69,13 @@ export default function App() {
 
   const recipes = useMemo(() => getActiveRecipes(state), [state]);
   const shelfSet = useMemo(() => new Set(state.shelfIds), [state.shelfIds]);
-  const shoppingIds = useMemo(
-    () => new Set(state.shoppingList.map((item) => item.ingredientId)),
-    [state.shoppingList]
-  );
 
   const recipeMatches = useMemo(
-    () => recipes.map((r) => matchRecipe(r, shelfSet, ingredientMap, state.preferences)),
-    [recipes, shelfSet, ingredientMap, state.preferences]
+    () =>
+      recipes.map((r) =>
+        matchRecipe(r, shelfSet, ingredientMap, state.preferences, state.customSubstitutes)
+      ),
+    [recipes, shelfSet, ingredientMap, state.preferences, state.customSubstitutes]
   );
 
   const selectedMatch = useMemo(
@@ -92,16 +89,13 @@ export default function App() {
   function addToShelf(ingredientId: string) {
     if (shelfSet.has(ingredientId)) return;
     const prevShelf = state.shelfIds;
-    const prevList = state.shoppingList;
     const name = ingredientMap[ingredientId]?.name ?? ingredientId;
     setState((s) => ({
       ...s,
       shelfIds: s.shelfIds.includes(ingredientId) ? s.shelfIds : [...s.shelfIds, ingredientId],
-      shoppingList: s.shoppingList.filter((item) => item.ingredientId !== ingredientId),
-      hasDismissedStarter: true,
     }));
     showToast(`Added ${name} to your shelf`, () => {
-      setState((s) => ({...s, shelfIds: prevShelf, shoppingList: prevList}));
+      setState((s) => ({...s, shelfIds: prevShelf}));
     });
   }
 
@@ -117,67 +111,7 @@ export default function App() {
     });
   }
 
-  function addToShopping(ingredientId: string) {
-    if (shoppingIds.has(ingredientId)) return;
-    const prevList = state.shoppingList;
-    const name = ingredientMap[ingredientId]?.name ?? ingredientId;
-    setState((s) => ({
-      ...s,
-      shoppingList: [
-        ...s.shoppingList,
-        {
-          id: `shop-${ingredientId}-${Date.now().toString(36)}`,
-          ingredientId,
-          addedAt: new Date().toISOString(),
-        },
-      ],
-    }));
-    showToast(`Added ${name} to shopping list`, () => {
-      setState((s) => ({...s, shoppingList: prevList}));
-    });
-  }
-
-  function addAllMissingToShopping(ids: string[]) {
-    const toAdd = ids.filter((id) => !shoppingIds.has(id));
-    if (toAdd.length === 0) return;
-    const prevList = state.shoppingList;
-    setState((s) => ({
-      ...s,
-      shoppingList: [
-        ...s.shoppingList,
-        ...toAdd.map((ingredientId) => ({
-          id: `shop-${ingredientId}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
-          ingredientId,
-          addedAt: new Date().toISOString(),
-        })),
-      ],
-    }));
-    showToast(`Added ${toAdd.length} items to shopping list`, () => {
-      setState((s) => ({...s, shoppingList: prevList}));
-    });
-  }
-
-  function removeFromShopping(ingredientId: string) {
-    const prevList = state.shoppingList;
-    const name = ingredientMap[ingredientId]?.name ?? ingredientId;
-    setState((s) => ({
-      ...s,
-      shoppingList: s.shoppingList.filter((item) => item.ingredientId !== ingredientId),
-    }));
-    showToast(`Removed ${name} from shopping list`, () => {
-      setState((s) => ({...s, shoppingList: prevList}));
-    });
-  }
-
-  function moveToShelf(ingredientId: string) {
-    addToShelf(ingredientId);
-  }
-
-  function createCustomIngredient(
-    name: string,
-    category: IngredientCategory,
-    addTo: 'shelf' | 'shopping'
-  ) {
+  function createCustomIngredient(name: string, category: IngredientCategory) {
     const id = slugifyId(name);
     const exists = Boolean(ingredientMap[id]);
     const newDef: IngredientDef = {
@@ -189,33 +123,40 @@ export default function App() {
     setState((s) => ({
       ...s,
       customIngredients: exists ? s.customIngredients : [...s.customIngredients, newDef],
-      shelfIds:
-        addTo === 'shelf' && !s.shelfIds.includes(id) ? [...s.shelfIds, id] : s.shelfIds,
-      shoppingList:
-        addTo === 'shopping' && !s.shoppingList.some((i) => i.ingredientId === id)
-          ? [
-              ...s.shoppingList,
-              {
-                id: `shop-${id}-${Date.now().toString(36)}`,
-                ingredientId: id,
-                addedAt: new Date().toISOString(),
-              },
-            ]
-          : s.shoppingList,
-      hasDismissedStarter: true,
+      shelfIds: s.shelfIds.includes(id) ? s.shelfIds : [...s.shelfIds, id],
+    }));
+    showToast(`Created "${name.trim()}" and added to your shelf`);
+  }
+
+  function handleAddSubstitute(fromId: string, toId: string, bidirectional: boolean) {
+    const rule: CustomSubstituteRule = {
+      id: `sub-${fromId}-${toId}-${Date.now().toString(36)}`,
+      from: fromId,
+      to: toId,
+      bidirectional,
+    };
+    const fromName = ingredientMap[fromId]?.name ?? fromId;
+    const toName = ingredientMap[toId]?.name ?? toId;
+    setState((s) => ({
+      ...s,
+      customSubstitutes: [...s.customSubstitutes, rule],
     }));
     showToast(
-      `Created "${name.trim()}" and added to ${addTo === 'shelf' ? 'your shelf' : 'shopping list'}`
+      bidirectional
+        ? `Added swap: ${fromName} ↔ ${toName}`
+        : `Added swap: ${fromName} → ${toName}`
     );
   }
 
-  function handleLoadStarterShelf() {
+  function handleRemoveSubstitute(ruleId: string) {
+    const prevRules = state.customSubstitutes;
     setState((s) => ({
       ...s,
-      shelfIds: Array.from(new Set([...s.shelfIds, ...STARTER_SHELF_IDS])),
-      hasDismissedStarter: true,
+      customSubstitutes: s.customSubstitutes.filter((r) => r.id !== ruleId),
     }));
-    showToast(`Added ${STARTER_SHELF_IDS.length} starter essentials to your shelf`);
+    showToast('Removed substitute rule', () => {
+      setState((s) => ({...s, customSubstitutes: prevRules}));
+    });
   }
 
   function handleUpdatePreferences(patch: Partial<UserPreferences>) {
@@ -323,11 +264,6 @@ export default function App() {
                   }`}
                 >
                   {item.label}
-                  {item.id === 'shopping' && state.shoppingList.length > 0 && (
-                    <span className="ml-1.5 font-mono text-[11px] tabular-nums text-slate-400">
-                      {state.shoppingList.length}
-                    </span>
-                  )}
                   {active && (
                     <span
                       className="absolute inset-x-0 -bottom-[15px] h-0.5 bg-slate-900"
@@ -354,7 +290,7 @@ export default function App() {
 
         {/* Mobile single-line nav strip */}
         <nav
-          className="flex md:hidden items-center gap-1 overflow-x-auto border-t border-slate-100 px-3 py-1.5"
+          className="flex md:hidden flex-wrap items-center gap-1.5 border-t border-slate-100 px-3 py-1.5"
           aria-label="Mobile navigation"
         >
           {NAV_ITEMS.map((item) => {
@@ -364,16 +300,11 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setView(item.id)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                className={`rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
                   active ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
                 {item.label}
-                {item.id === 'shopping' && state.shoppingList.length > 0 && (
-                  <span className="ml-1 font-mono text-[11px] tabular-nums opacity-75">
-                    ({state.shoppingList.length})
-                  </span>
-                )}
               </button>
             );
           })}
@@ -386,12 +317,9 @@ export default function App() {
           <RecipesView
             matches={recipeMatches}
             shelfCount={state.shelfIds.length}
-            hasDismissedStarter={state.hasDismissedStarter}
             preferences={state.preferences}
             onSelectRecipe={setSelectedRecipeId}
             onToggleUnit={(unit) => handleUpdatePreferences({unit})}
-            onLoadStarterShelf={handleLoadStarterShelf}
-            onDismissStarter={() => setState((s) => ({...s, hasDismissedStarter: true}))}
             onGoToShelf={() => setView('shelf')}
           />
         )}
@@ -402,30 +330,13 @@ export default function App() {
             shelfIds={state.shelfIds}
             recipes={recipes}
             preferences={state.preferences}
+            customSubstitutes={state.customSubstitutes}
             onAddToShelf={addToShelf}
             onRemoveFromShelf={removeFromShelf}
-            onCreateIngredient={(name, category, addToShelfFlag) =>
-              createCustomIngredient(name, category, addToShelfFlag ? 'shelf' : 'shopping')
-            }
-            onLoadStarterShelf={handleLoadStarterShelf}
+            onCreateIngredient={createCustomIngredient}
+            onAddSubstitute={handleAddSubstitute}
+            onRemoveSubstitute={handleRemoveSubstitute}
             onUpdatePreferences={handleUpdatePreferences}
-          />
-        )}
-
-        {view === 'shopping' && (
-          <ShoppingListView
-            allIngredients={allIngredients}
-            shelfIds={state.shelfIds}
-            shoppingList={state.shoppingList}
-            recipes={recipes}
-            preferences={state.preferences}
-            onAddToShopping={addToShopping}
-            onRemoveFromShopping={removeFromShopping}
-            onMoveToShelf={moveToShelf}
-            onCreateAndAddToShopping={(name, category) =>
-              createCustomIngredient(name, category, 'shopping')
-            }
-            onAddToShelf={addToShelf}
           />
         )}
 
@@ -467,12 +378,9 @@ export default function App() {
       <RecipeDetailDrawer
         match={selectedMatch}
         preferences={state.preferences}
-        shoppingIds={shoppingIds}
         onClose={() => setSelectedRecipeId(null)}
         onToggleUnit={(unit) => handleUpdatePreferences({unit})}
         onAddToShelf={addToShelf}
-        onAddToShopping={addToShopping}
-        onAddAllMissingToShopping={addAllMissingToShopping}
         onEdit={(recipe) => {
           setEditingRecipe(recipe);
           setModalOpen(true);

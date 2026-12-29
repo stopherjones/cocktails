@@ -1,5 +1,6 @@
+import {CURATED_RECIPE_IMAGES} from '../data/recipeImages';
 import {CURATED_RECIPES} from '../data/recipes';
-import {IngredientDef, PersistedState, Recipe, ShoppingItem} from '../types';
+import {CustomSubstituteRule, IngredientDef, PersistedState, Recipe} from '../types';
 
 export const STORAGE_KEY = 'shelfbar_v1';
 
@@ -10,14 +11,13 @@ export const DEFAULT_STATE: PersistedState = {
   customRecipes: [],
   curatedOverrides: {},
   hiddenCuratedIds: [],
-  shoppingList: [],
+  customSubstitutes: [],
   preferences: {
     unit: 'oz',
     allowFamilyMatches: true,
     allowCommonSwaps: true,
     allowCitrusSwaps: false,
   },
-  hasDismissedStarter: false,
 };
 
 export function loadState(): PersistedState {
@@ -50,15 +50,27 @@ function normalizeState(raw: Partial<PersistedState>): PersistedState {
     hiddenCuratedIds: Array.isArray(raw.hiddenCuratedIds)
       ? raw.hiddenCuratedIds.filter((s) => typeof s === 'string')
       : [],
-    shoppingList: Array.isArray(raw.shoppingList) ? raw.shoppingList.filter(isValidShoppingItem) : [],
+    customSubstitutes: Array.isArray(raw.customSubstitutes)
+      ? raw.customSubstitutes.filter(isValidCustomSubstitute)
+      : [],
     preferences: {
       unit: raw.preferences?.unit === 'ml' ? 'ml' : 'oz',
       allowFamilyMatches: raw.preferences?.allowFamilyMatches ?? true,
       allowCommonSwaps: raw.preferences?.allowCommonSwaps ?? true,
       allowCitrusSwaps: raw.preferences?.allowCitrusSwaps ?? false,
     },
-    hasDismissedStarter: Boolean(raw.hasDismissedStarter),
   };
+}
+
+function isValidCustomSubstitute(item: unknown): item is CustomSubstituteRule {
+  if (!item || typeof item !== 'object') return false;
+  const obj = item as Partial<CustomSubstituteRule>;
+  return (
+    typeof obj.id === 'string' &&
+    typeof obj.from === 'string' &&
+    typeof obj.to === 'string' &&
+    typeof obj.bidirectional === 'boolean'
+  );
 }
 
 function isValidIngredient(item: unknown): item is IngredientDef {
@@ -78,17 +90,13 @@ function isValidRecipe(item: unknown): item is Recipe {
   );
 }
 
-function isValidShoppingItem(item: unknown): item is ShoppingItem {
-  if (!item || typeof item !== 'object') return false;
-  const obj = item as Partial<ShoppingItem>;
-  return typeof obj.id === 'string' && typeof obj.ingredientId === 'string';
-}
-
 export function getActiveRecipes(state: PersistedState): Recipe[] {
   const hidden = new Set(state.hiddenCuratedIds);
-  const curated = CURATED_RECIPES.filter((r) => !hidden.has(r.id)).map(
-    (r) => state.curatedOverrides[r.id] ?? r
-  );
+  const curated = CURATED_RECIPES.filter((r) => !hidden.has(r.id)).map((r) => {
+    const base = state.curatedOverrides[r.id] ?? r;
+    const imageUrl = base.imageUrl ?? CURATED_RECIPE_IMAGES[r.id];
+    return imageUrl ? {...base, imageUrl} : base;
+  });
   return [...state.customRecipes, ...curated];
 }
 
@@ -133,10 +141,14 @@ export function parseBackupFile(rawText: string): BackupValidationResult {
   const candidate = envelope.data && typeof envelope.data === 'object' ? envelope.data : json;
 
   const obj = candidate as Partial<PersistedState>;
-  if (!Array.isArray(obj.shelfIds) && !Array.isArray(obj.customRecipes) && !Array.isArray(obj.shoppingList)) {
+  if (
+    !Array.isArray(obj.shelfIds) &&
+    !Array.isArray(obj.customRecipes) &&
+    !Array.isArray(obj.customIngredients)
+  ) {
     return {
       ok: false,
-      error: 'File does not look like a Shelfbar backup (missing shelf, recipe, or shopping data).',
+      error: 'File does not look like a Shelfbar backup (missing shelf or recipe data).',
     };
   }
 
@@ -158,13 +170,9 @@ export function mergeStates(current: PersistedState, incoming: PersistedState): 
   for (const rec of current.customRecipes) customRecMap.set(rec.id, rec);
   for (const rec of incoming.customRecipes) customRecMap.set(rec.id, rec);
 
-  const shoppingMap = new Map<string, ShoppingItem>();
-  for (const item of current.shoppingList) shoppingMap.set(item.ingredientId, item);
-  for (const item of incoming.shoppingList) {
-    if (!shelfIds.includes(item.ingredientId) && !shoppingMap.has(item.ingredientId)) {
-      shoppingMap.set(item.ingredientId, item);
-    }
-  }
+  const subMap = new Map<string, CustomSubstituteRule>();
+  for (const rule of current.customSubstitutes) subMap.set(`${rule.from}|${rule.to}`, rule);
+  for (const rule of incoming.customSubstitutes) subMap.set(`${rule.from}|${rule.to}`, rule);
 
   return {
     version: 1,
@@ -173,8 +181,7 @@ export function mergeStates(current: PersistedState, incoming: PersistedState): 
     customRecipes: Array.from(customRecMap.values()),
     curatedOverrides: {...current.curatedOverrides, ...incoming.curatedOverrides},
     hiddenCuratedIds: Array.from(new Set([...current.hiddenCuratedIds, ...incoming.hiddenCuratedIds])),
-    shoppingList: Array.from(shoppingMap.values()),
+    customSubstitutes: Array.from(subMap.values()),
     preferences: current.preferences,
-    hasDismissedStarter: current.hasDismissedStarter || incoming.hasDismissedStarter,
   };
 }

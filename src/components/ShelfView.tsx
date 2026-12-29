@@ -1,14 +1,16 @@
-import {Check, Plus, X} from 'lucide-react';
+import {ArrowLeftRight, ArrowRight, Check, ChevronDown, Plus, Trash2, X} from 'lucide-react';
 import {useMemo, useState} from 'react';
+import {SUBSTITUTE_RULES} from '../data/ingredients';
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
+  CustomSubstituteRule,
   IngredientCategory,
   IngredientDef,
   Recipe,
   UserPreferences,
 } from '../types';
-import {countRecipesUnlockedBy, countRecipesUsing} from '../utils/matcher';
+import {countRecipesUnlockedBy, countRecipesUsing, formatFallbackName} from '../utils/matcher';
 import {IngredientTypeahead} from './IngredientTypeahead';
 
 interface ShelfViewProps {
@@ -16,10 +18,12 @@ interface ShelfViewProps {
   shelfIds: string[];
   recipes: Recipe[];
   preferences: UserPreferences;
+  customSubstitutes: CustomSubstituteRule[];
   onAddToShelf: (ingredientId: string) => void;
   onRemoveFromShelf: (ingredientId: string) => void;
-  onCreateIngredient: (name: string, category: IngredientCategory, addToShelf: boolean) => void;
-  onLoadStarterShelf: () => void;
+  onCreateIngredient: (name: string, category: IngredientCategory) => void;
+  onAddSubstitute: (fromId: string, toId: string, bidirectional: boolean) => void;
+  onRemoveSubstitute: (ruleId: string) => void;
   onUpdatePreferences: (patch: Partial<UserPreferences>) => void;
 }
 
@@ -28,14 +32,24 @@ export function ShelfView({
   shelfIds,
   recipes,
   preferences,
+  customSubstitutes,
   onAddToShelf,
   onRemoveFromShelf,
   onCreateIngredient,
-  onLoadStarterShelf,
+  onAddSubstitute,
+  onRemoveSubstitute,
   onUpdatePreferences,
 }: ShelfViewProps) {
   const [filterCategory, setFilterCategory] = useState<'all' | IngredientCategory>('all');
   const [showAllOptions, setShowAllOptions] = useState(false);
+  const [subsOpen, setSubsOpen] = useState(false);
+  const [showBuiltInRules, setShowBuiltInRules] = useState(false);
+
+  // New custom substitute form state
+  const [subFrom, setSubFrom] = useState<IngredientDef | null>(null);
+  const [subTo, setSubTo] = useState<IngredientDef | null>(null);
+  const [viceVersa, setViceVersa] = useState(false);
+  const [subError, setSubError] = useState<string | null>(null);
 
   const shelfSet = useMemo(() => new Set(shelfIds), [shelfIds]);
   const ingredientMap = useMemo(
@@ -55,11 +69,66 @@ export function ShelfView({
     const map: Record<string, number> = {};
     for (const ing of allIngredients) {
       if (!shelfSet.has(ing.id)) {
-        map[ing.id] = countRecipesUnlockedBy(ing.id, recipes, shelfIds, ingredientMap, preferences);
+        map[ing.id] = countRecipesUnlockedBy(
+          ing.id,
+          recipes,
+          shelfIds,
+          ingredientMap,
+          preferences,
+          customSubstitutes
+        );
       }
     }
     return map;
-  }, [allIngredients, shelfSet, recipes, shelfIds, ingredientMap, preferences]);
+  }, [allIngredients, shelfSet, recipes, shelfIds, ingredientMap, preferences, customSubstitutes]);
+
+  const activeBuiltInRules = useMemo(() => {
+    return SUBSTITUTE_RULES.filter((r) => {
+      if (r.tier === 'family') return preferences.allowFamilyMatches;
+      if (r.tier === 'swap') return preferences.allowCommonSwaps;
+      if (r.tier === 'citrus') return preferences.allowCitrusSwaps;
+      return false;
+    });
+  }, [preferences]);
+
+  const activeCategoryLabels = useMemo(() => {
+    const labels: string[] = [];
+    if (preferences.allowFamilyMatches) labels.push('Same family');
+    if (preferences.allowCommonSwaps) labels.push('Common swaps');
+    if (preferences.allowCitrusSwaps) labels.push('Lemon ↔ lime');
+    if (customSubstitutes.length > 0) {
+      labels.push(
+        `${customSubstitutes.length} custom ${customSubstitutes.length === 1 ? 'rule' : 'rules'}`
+      );
+    }
+    return labels.length > 0 ? labels.join(' · ') : 'None enabled';
+  }, [preferences, customSubstitutes]);
+
+  function handleCreateRule(e: React.FormEvent) {
+    e.preventDefault();
+    if (!subFrom || !subTo) {
+      setSubError('Choose both ingredients before adding a rule.');
+      return;
+    }
+    if (subFrom.id === subTo.id) {
+      setSubError('Choose two different ingredients.');
+      return;
+    }
+    const duplicate = customSubstitutes.some(
+      (r) =>
+        (r.from === subFrom.id && r.to === subTo.id) ||
+        (r.bidirectional && r.from === subTo.id && r.to === subFrom.id)
+    );
+    if (duplicate) {
+      setSubError('That substitute rule already exists.');
+      return;
+    }
+    onAddSubstitute(subFrom.id, subTo.id, viceVersa);
+    setSubFrom(null);
+    setSubTo(null);
+    setViceVersa(false);
+    setSubError(null);
+  }
 
   const grouped = useMemo(() => {
     const categories = filterCategory === 'all' ? CATEGORY_ORDER : [filterCategory];
@@ -86,25 +155,14 @@ export function ShelfView({
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-            My Shelf
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            <span className="font-mono tabular-nums text-slate-900">{shelfIds.length}</span>{' '}
-            {shelfIds.length === 1 ? 'item' : 'items'} saved locally. Add or toggle bottles to update your drink matches immediately.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={onLoadStarterShelf}
-          className="inline-flex items-center gap-1.5 self-start rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 whitespace-nowrap hover:bg-slate-50 transition-colors"
-        >
-          <Plus className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-          Add Starter Essentials
-        </button>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+          My Shelf
+        </h1>
+        <p className="mt-1 text-sm text-slate-600">
+          <span className="font-mono tabular-nums text-slate-900">{shelfIds.length}</span>{' '}
+          {shelfIds.length === 1 ? 'item' : 'items'} saved locally. Add or toggle bottles to update your drink matches immediately.
+        </p>
       </div>
 
       {/* Typeahead quick add */}
@@ -117,61 +175,233 @@ export function ShelfView({
           excludeIds={shelfSet}
           placeholder="Type e.g. Gin, Bourbon, Sprite, Lemonade, Campari..."
           onSelect={(item) => onAddToShelf(item.id)}
-          onCreateNew={(name) => onCreateIngredient(name, 'pantry', true)}
+          onCreateNew={(name) => onCreateIngredient(name, 'pantry')}
         />
       </div>
 
-      {/* Matching & Substitute Preferences */}
-      <div className="border-y border-slate-200 py-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900">Substitute matching</h2>
-            <p className="text-xs text-slate-500">
-              Decide how flexible recipe matches should be with what is on your shelf.
-            </p>
+      {/* Collapsible Matching & Substitute Rules */}
+      <section className="rounded-xl border border-slate-200 bg-white">
+        <button
+          type="button"
+          onClick={() => setSubsOpen((prev) => !prev)}
+          aria-expanded={subsOpen}
+          className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left sm:px-5 hover:bg-slate-50 transition-colors rounded-xl"
+        >
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-slate-900">Substitutes</h2>
+            <p className="mt-0.5 truncate text-xs text-slate-500">{activeCategoryLabels}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-4 text-xs text-slate-700">
-            <label className="inline-flex cursor-pointer items-center gap-2 select-none">
-              <input
-                type="checkbox"
-                checked={preferences.allowFamilyMatches}
-                onChange={(e) => onUpdatePreferences({allowFamilyMatches: e.target.checked})}
-                className="h-4 w-4 rounded border-slate-300 accent-slate-900"
-              />
-              <span>Same family (any gin, rum, whiskey, cola)</span>
-            </label>
-            <label className="inline-flex cursor-pointer items-center gap-2 select-none">
-              <input
-                type="checkbox"
-                checked={preferences.allowCommonSwaps}
-                onChange={(e) => onUpdatePreferences({allowCommonSwaps: e.target.checked})}
-                className="h-4 w-4 rounded border-slate-300 accent-slate-900"
-              />
-              <span>Common swaps (vodka↔gin, lemonade↔Sprite)</span>
-            </label>
-            <label className="inline-flex cursor-pointer items-center gap-2 select-none">
-              <input
-                type="checkbox"
-                checked={preferences.allowCitrusSwaps}
-                onChange={(e) => onUpdatePreferences({allowCitrusSwaps: e.target.checked})}
-                className="h-4 w-4 rounded border-slate-300 accent-slate-900"
-              />
-              <span>Lemon ↔ lime juice</span>
-            </label>
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-150 ${
+              subsOpen ? 'rotate-180' : ''
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+
+        {subsOpen && (
+          <div className="space-y-6 border-t border-slate-200 px-4 py-5 sm:px-5">
+            {/* Configured substitutes summary & toggles */}
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-xs font-semibold text-slate-900">Configured substitutes</h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Toggle built-in groups or manage your custom rules below.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 text-xs text-slate-700">
+                <label className="inline-flex cursor-pointer items-center gap-2 select-none">
+                  <input
+                    type="checkbox"
+                    checked={preferences.allowFamilyMatches}
+                    onChange={(e) => onUpdatePreferences({allowFamilyMatches: e.target.checked})}
+                    className="h-4 w-4 rounded border-slate-300 accent-slate-900"
+                  />
+                  <span>Same family (any gin, rum, whiskey, cola)</span>
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-2 select-none">
+                  <input
+                    type="checkbox"
+                    checked={preferences.allowCommonSwaps}
+                    onChange={(e) => onUpdatePreferences({allowCommonSwaps: e.target.checked})}
+                    className="h-4 w-4 rounded border-slate-300 accent-slate-900"
+                  />
+                  <span>Common swaps (vodka↔gin, lemonade↔Sprite)</span>
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-2 select-none">
+                  <input
+                    type="checkbox"
+                    checked={preferences.allowCitrusSwaps}
+                    onChange={(e) => onUpdatePreferences({allowCitrusSwaps: e.target.checked})}
+                    className="h-4 w-4 rounded border-slate-300 accent-slate-900"
+                  />
+                  <span>Lemon ↔ lime juice</span>
+                </label>
+              </div>
+
+              {/* User custom rules list */}
+              {customSubstitutes.length > 0 && (
+                <div className="space-y-2">
+                  <div className="text-xs font-medium text-slate-500">Custom rules</div>
+                  <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-slate-50/60">
+                    {customSubstitutes.map((rule) => {
+                      const fromName = ingredientMap[rule.from]?.name ?? formatFallbackName(rule.from);
+                      const toName = ingredientMap[rule.to]?.name ?? formatFallbackName(rule.to);
+                      return (
+                        <li
+                          key={rule.id}
+                          className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm"
+                        >
+                          <div className="flex flex-wrap items-center gap-2 min-w-0 text-slate-800">
+                            <span className="font-medium">{fromName}</span>
+                            {rule.bidirectional ? (
+                              <ArrowLeftRight
+                                className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                                aria-label="vice versa"
+                              />
+                            ) : (
+                              <ArrowRight
+                                className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                                aria-label="with"
+                              />
+                            )}
+                            <span className="font-medium">{toName}</span>
+                            <span className="text-xs text-slate-500">
+                              {rule.bidirectional ? '· vice versa ok' : '· one-way'}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onRemoveSubstitute(rule.id)}
+                            aria-label={`Remove rule for ${fromName} and ${toName}`}
+                            className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+
+              {/* Built-in active rules preview */}
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setShowBuiltInRules((v) => !v)}
+                  className="text-xs font-medium text-slate-600 underline underline-offset-2 hover:text-slate-900"
+                >
+                  {showBuiltInRules
+                    ? 'Hide built-in rules'
+                    : `Show ${activeBuiltInRules.length} active built-in rules`}
+                </button>
+                {showBuiltInRules && (
+                  activeBuiltInRules.length === 0 ? (
+                    <p className="text-xs text-slate-500">No built-in substitute groups are turned on.</p>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-x-6 gap-y-1.5 rounded-lg border border-slate-100 bg-slate-50 p-3 text-xs text-slate-600 sm:grid-cols-2">
+                      {activeBuiltInRules.map((rule) => (
+                        <div key={`${rule.from}-${rule.to}-${rule.tier}`} className="flex items-center gap-1.5">
+                          <span className="font-medium text-slate-800">
+                            {ingredientMap[rule.from]?.name ?? formatFallbackName(rule.from)}
+                          </span>
+                          <span className="text-slate-400">→</span>
+                          <span>
+                            {ingredientMap[rule.to]?.name ?? formatFallbackName(rule.to)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                )}
+              </div>
+            </div>
+
+            {/* Create new substitute rule form */}
+            <form
+              onSubmit={handleCreateRule}
+              className="space-y-3 border-t border-slate-200 pt-5"
+            >
+              <h3 className="text-xs font-semibold text-slate-900">Create new substitute rule</h3>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label className="block text-xs text-slate-600">Substitute</label>
+                  <IngredientTypeahead
+                    compact
+                    allIngredients={allIngredients}
+                    initialValue={subFrom?.name ?? ''}
+                    clearOnSelect={false}
+                    placeholder="e.g. Cachaça, Triple Sec..."
+                    onInputChange={() => {
+                      if (subFrom) setSubFrom(null);
+                      if (subError) setSubError(null);
+                    }}
+                    onSelect={(item) => {
+                      setSubFrom(item);
+                      setSubError(null);
+                    }}
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs text-slate-600">With</label>
+                  <IngredientTypeahead
+                    compact
+                    allIngredients={allIngredients}
+                    initialValue={subTo?.name ?? ''}
+                    clearOnSelect={false}
+                    placeholder="e.g. White Rum, Cointreau..."
+                    onInputChange={() => {
+                      if (subTo) setSubTo(null);
+                      if (subError) setSubError(null);
+                    }}
+                    onSelect={(item) => {
+                      setSubTo(item);
+                      setSubError(null);
+                    }}
+                  />
+                </div>
+              </div>
+
+              {subError && <p className="text-xs text-red-600">{subError}</p>}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-700 select-none">
+                  <input
+                    type="checkbox"
+                    checked={viceVersa}
+                    onChange={(e) => setViceVersa(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 accent-slate-900"
+                  />
+                  <span>Vice versa ok?</span>
+                </label>
+
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white whitespace-nowrap hover:bg-slate-800 transition-colors"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Add rule
+                </button>
+              </div>
+            </form>
           </div>
-        </div>
-      </div>
+        )}
+      </section>
 
       {/* Category filter row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter ingredients by category">
           <button
             type="button"
             onClick={() => setFilterCategory('all')}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
               filterCategory === 'all'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'border-slate-900 bg-slate-900 text-white'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
             }`}
           >
             All Categories
@@ -181,10 +411,10 @@ export function ShelfView({
               key={cat}
               type="button"
               onClick={() => setFilterCategory(cat)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+              className={`rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
                 filterCategory === cat
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'border-slate-900 bg-slate-900 text-white'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
               {CATEGORY_LABELS[cat].split(' ')[0]}

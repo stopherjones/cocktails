@@ -9,6 +9,7 @@ interface CocktailDbDrink {
   strAlcoholic?: string;
   strGlass?: string;
   strInstructions?: string;
+  strDrinkThumb?: string;
   [key: string]: string | null | undefined;
 }
 
@@ -134,6 +135,7 @@ export async function searchCocktailDb(
       garnish: '',
       ingredients,
       instructions: steps.length > 0 ? steps : ['Combine ingredients and serve as desired.'],
+      imageUrl: drink.strDrinkThumb?.trim() || undefined,
       createdAt: new Date().toISOString(),
     };
 
