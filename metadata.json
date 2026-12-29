@@ -1,0 +1,6 @@
+{
+  "name": "Shelfbar",
+  "description": "A simple home cocktail shelf manager, curated recipe book, smart substitute matcher, and shopping list stored locally in your browser.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
