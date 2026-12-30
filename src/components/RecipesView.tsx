@@ -95,7 +95,7 @@ export function RecipesView({
           </h1>
 
           <div
-            className="inline-flex shrink-0 items-center rounded-lg bg-slate-100 p-1"
+            className="shelfbar-unit-toggle inline-flex shrink-0 items-center rounded-lg bg-slate-100 p-1"
             role="group"
             aria-label="Measurement units"
           >

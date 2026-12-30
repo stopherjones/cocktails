@@ -239,7 +239,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-slate-900">
+    <div className="shelfbar-shell flex min-h-screen flex-col bg-white text-slate-900">
       {/* Strict 3-zone top bar */}
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
