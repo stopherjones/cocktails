@@ -49,14 +49,7 @@ export const CURATED_INGREDIENTS: IngredientDef[] = [
     name: 'Bourbon',
     category: 'spirit',
     family: 'whiskey',
-    aliases: ['bourbon whiskey', 'makers mark', 'buffalo trace', 'bulleit bourbon', 'woodford reserve', 'wild turkey', 'jim beam'],
-  },
-  {
-    id: 'rye-whiskey',
-    name: 'Rye Whiskey',
-    category: 'spirit',
-    family: 'whiskey',
-    aliases: ['rye', 'american rye', 'rittenhouse', 'bulleit rye', 'sazerac rye'],
+    aliases: ['bourbon whiskey', 'makers mark', 'buffalo trace', 'bulleit bourbon', 'woodford reserve', 'wild turkey', 'jim beam', 'rye', 'rye whiskey', 'american rye', 'rittenhouse', 'bulleit rye', 'sazerac rye'],
   },
   {
     id: 'scotch',
@@ -125,17 +118,17 @@ export const CURATED_INGREDIENTS: IngredientDef[] = [
   },
   {
     id: 'sweet-vermouth',
-    name: 'Sweet Vermouth',
+    name: 'Red Vermouth (Sweet)',
     category: 'liqueur',
     family: 'vermouth-sweet',
-    aliases: ['red vermouth', 'rosso vermouth', 'italian vermouth', 'vermouth rosso', 'carpano antica', 'martini rosso', 'cocchi torino'],
+    aliases: ['sweet vermouth', 'red vermouth', 'rosso vermouth', 'italian vermouth', 'vermouth rosso', 'carpano antica', 'martini rosso', 'cocchi torino', 'rose vermouth', 'rosé vermouth'],
   },
   {
     id: 'dry-vermouth',
-    name: 'Dry Vermouth',
+    name: 'White Vermouth (Dry)',
     category: 'liqueur',
     family: 'vermouth-dry',
-    aliases: ['french vermouth', 'white dry vermouth', 'noilly prat', 'dolin dry', 'martini extra dry'],
+    aliases: ['dry vermouth', 'white vermouth', 'french vermouth', 'white dry vermouth', 'blanc vermouth', 'lillet', 'lillet blanc', 'cocchi americano', 'noilly prat', 'dolin dry', 'martini extra dry'],
   },
   {
     id: 'campari',
@@ -212,13 +205,6 @@ export const CURATED_INGREDIENTS: IngredientDef[] = [
     name: 'Peach Schnapps',
     category: 'liqueur',
     aliases: ['peach liqueur', 'creme de peche'],
-  },
-  {
-    id: 'lillet-blanc',
-    name: 'Lillet Blanc',
-    category: 'liqueur',
-    family: 'vermouth-dry',
-    aliases: ['lillet', 'cocchi americano', 'blanc vermouth'],
   },
   {
     id: 'drambuie',
@@ -303,6 +289,12 @@ export const CURATED_INGREDIENTS: IngredientDef[] = [
     name: 'PX Sherry',
     category: 'liqueur',
     aliases: ['pedro ximenez', 'sweet sherry', 'px'],
+  },
+  {
+    id: 'fernet-branca',
+    name: 'Fernet-Branca',
+    category: 'liqueur',
+    aliases: ['fernet', 'fernet branca', 'amaro'],
   },
   {
     id: 'orgeat',
@@ -611,8 +603,6 @@ export const SUBSTITUTE_RULES: SubstituteRule[] = [
   {from: 'cachaca', to: 'white-rum', tier: 'swap', note: 'less grassy'},
 
   // Whiskey variations
-  {from: 'rye-whiskey', to: 'bourbon', tier: 'family', note: 'slightly sweeter'},
-  {from: 'bourbon', to: 'rye-whiskey', tier: 'family', note: 'drier, spicier'},
   {from: 'bourbon', to: 'irish-whiskey', tier: 'family', note: 'lighter body'},
   {from: 'irish-whiskey', to: 'bourbon', tier: 'family', note: 'richer oak'},
   {from: 'scotch', to: 'bourbon', tier: 'swap', note: 'sweeter, less smoky'},
@@ -630,7 +620,6 @@ export const SUBSTITUTE_RULES: SubstituteRule[] = [
   {from: 'triple-sec', to: 'cointreau', tier: 'family', note: 'crisper orange'},
 
   // Vermouth & Aperitifs
-  {from: 'lillet-blanc', to: 'dry-vermouth', tier: 'swap', note: 'drier herbal profile'},
   {from: 'campari', to: 'aperol', tier: 'swap', note: 'sweeter, less bitter'},
   {from: 'aperol', to: 'campari', tier: 'swap', note: 'stronger bitterness'},
 
@@ -666,12 +655,12 @@ export const FAMILY_LABELS: Record<string, string> = {
   gin: 'Any gin',
   vodka: 'Vodka',
   rum: 'Any rum',
-  whiskey: 'Any whiskey / bourbon / rye',
+  whiskey: 'Any whiskey / bourbon',
   agave: 'Any tequila / mezcal',
   brandy: 'Brandy / Cognac',
   'orange-liqueur': 'Any orange liqueur',
-  'vermouth-sweet': 'Sweet vermouth',
-  'vermouth-dry': 'Dry vermouth / Lillet',
+  'vermouth-sweet': 'Red vermouth (sweet)',
+  'vermouth-dry': 'White vermouth (dry)',
   'bitter-aperitif': 'Campari / Aperol',
   'cola': 'Any cola',
   'lemon-lime-soda': 'Sprite / 7-Up / Lemonade',

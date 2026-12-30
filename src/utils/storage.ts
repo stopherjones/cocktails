@@ -38,11 +38,19 @@ export function saveState(state: PersistedState): void {
   }
 }
 
+function mapLegacyIngredientId(id: string): string {
+  if (id === 'rye-whiskey') return 'bourbon';
+  if (id === 'lillet-blanc') return 'dry-vermouth';
+  return id;
+}
+
 function normalizeRecipe(recipe: Recipe): Recipe {
-  if ((recipe.glass as string) === 'collins') {
-    return {...recipe, glass: 'highball'};
-  }
-  return recipe;
+  const glass = (recipe.glass as string) === 'collins' ? 'highball' : recipe.glass;
+  const ingredients = recipe.ingredients.map((item) => ({
+    ...item,
+    ingredientId: mapLegacyIngredientId(item.ingredientId),
+  }));
+  return {...recipe, glass, ingredients};
 }
 
 function normalizeState(raw: Partial<PersistedState>): PersistedState {
@@ -55,9 +63,26 @@ function normalizeState(raw: Partial<PersistedState>): PersistedState {
     }
   }
 
+  const shelfIds = Array.isArray(raw.shelfIds)
+    ? Array.from(
+        new Set(raw.shelfIds.filter((s) => typeof s === 'string').map(mapLegacyIngredientId))
+      )
+    : [];
+
+  const customSubstitutes = Array.isArray(raw.customSubstitutes)
+    ? raw.customSubstitutes
+        .filter(isValidCustomSubstitute)
+        .map((r) => ({
+          ...r,
+          from: mapLegacyIngredientId(r.from),
+          to: mapLegacyIngredientId(r.to),
+        }))
+        .filter((r) => r.from !== r.to)
+    : [];
+
   return {
     version: 1,
-    shelfIds: Array.isArray(raw.shelfIds) ? Array.from(new Set(raw.shelfIds.filter((s) => typeof s === 'string'))) : [],
+    shelfIds,
     customIngredients: Array.isArray(raw.customIngredients) ? raw.customIngredients.filter(isValidIngredient) : [],
     customRecipes: Array.isArray(raw.customRecipes)
       ? raw.customRecipes.filter(isValidRecipe).map(normalizeRecipe)
@@ -66,9 +91,7 @@ function normalizeState(raw: Partial<PersistedState>): PersistedState {
     hiddenCuratedIds: Array.isArray(raw.hiddenCuratedIds)
       ? raw.hiddenCuratedIds.filter((s) => typeof s === 'string')
       : [],
-    customSubstitutes: Array.isArray(raw.customSubstitutes)
-      ? raw.customSubstitutes.filter(isValidCustomSubstitute)
-      : [],
+    customSubstitutes,
     preferences: {
       unit: raw.preferences?.unit === 'ml' ? 'ml' : 'oz',
       allowFamilyMatches: raw.preferences?.allowFamilyMatches ?? true,

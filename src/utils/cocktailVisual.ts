@@ -41,7 +41,6 @@ const INGREDIENT_COLORS: Record<string, ColorSpec> = {
   'dark-rum': {hex: '#6d361b', strength: 1.5},
   'spiced-rum': {hex: '#8f4722', strength: 1.35},
   bourbon: {hex: '#b86220', strength: 1.25},
-  'rye-whiskey': {hex: '#a8521c', strength: 1.3},
   scotch: {hex: '#c4832c', strength: 1.15},
   'irish-whiskey': {hex: '#c88c38', strength: 1.1},
   tequila: {hex: '#e7e9dc', strength: 0.3},
@@ -67,7 +66,6 @@ const INGREDIENT_COLORS: Record<string, ColorSpec> = {
   'creme-de-violette': {hex: '#8970cf', strength: 5.0},
   'blue-curacao': {hex: '#2b86b5', strength: 2.4},
   'peach-schnapps': {hex: '#e8b36b', strength: 0.8},
-  'lillet-blanc': {hex: '#e6d38a', strength: 0.6},
   drambuie: {hex: '#b97726', strength: 1.2},
   'irish-cream': {hex: '#ccb08e', strength: 1.5},
   absinthe: {hex: '#a7bf6f', strength: 1.2},
@@ -82,6 +80,7 @@ const INGREDIENT_COLORS: Record<string, ColorSpec> = {
   port: {hex: '#641c2c', strength: 2.2},
   'dry-sherry': {hex: '#d4b55f', strength: 0.9},
   'px-sherry': {hex: '#4f2718', strength: 2.0},
+  'fernet-branca': {hex: '#402619', strength: 2.1},
 
   // Citrus & juices
   'lime-juice': {hex: '#c7d683', strength: 0.75},
@@ -163,6 +162,7 @@ const KEYWORD_FALLBACKS: [string, ColorSpec][] = [
   ['midori', {hex: '#7eb548', strength: 2.1}],
   ['chartreuse', {hex: '#8ea33b', strength: 1.6}],
   ['espresso', {hex: '#361c12', strength: 2.5}],
+  ['fernet', {hex: '#402619', strength: 2.1}],
   ['coffee', {hex: '#3f2217', strength: 2.2}],
   ['chocolate', {hex: '#4e2d1d', strength: 2.0}],
   ['cola', {hex: '#4a2417', strength: 2.0}],
