@@ -1051,7 +1051,7 @@ export const CURATED_RECIPES: Recipe[] = [
     glass: 'rocks',
     method: 'Shaken',
     baseSpirit: 'Liqueur',
-    description: 'Shaken Drambuie and coffee liqueur topped with chilled cola.',
+    description: 'Rich and decadent. A longer, velvety nightcap',
     garnish: '',
     ingredients: [
       {ingredientId: 'drambuie', amount: 2, unit: 'oz'},
@@ -1071,7 +1071,7 @@ export const CURATED_RECIPES: Recipe[] = [
     glass: 'highball',
     method: 'Shaken',
     baseSpirit: 'Rum',
-    description: 'Shaken white rum, amaretto, and Galliano lengthened with orange juice.',
+    description: 'Not too short, not too long, not too sweet, not too tart. A perennial crowd pleaser.',
     garnish: '',
     ingredients: [
       {ingredientId: 'white-rum', amount: 1, unit: 'oz'},
