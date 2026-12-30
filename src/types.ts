@@ -68,7 +68,6 @@ export type GlassType =
   | 'coupe'
   | 'rocks'
   | 'highball'
-  | 'collins'
   | 'martini'
   | 'nick-and-nora'
   | 'flute'
@@ -159,9 +158,8 @@ export const CATEGORY_ORDER: IngredientCategory[] = [
 
 export const GLASS_LABELS: Record<GlassType, string> = {
   coupe: 'Coupe',
-  rocks: 'Rocks',
+  rocks: 'Tumbler',
   highball: 'Highball',
-  collins: 'Collins',
   martini: 'Martini',
   'nick-and-nora': 'Nick & Nora',
   flute: 'Flute',

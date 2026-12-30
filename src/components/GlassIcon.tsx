@@ -44,7 +44,7 @@ export function GlassIcon({glass, className = 'w-5 h-5'}: GlassIconProps) {
           <path d="M7.3 17h9.4" />
         </>
       )}
-      {(glass === 'highball' || glass === 'collins') && (
+      {glass === 'highball' && (
         <>
           <path d="M8 3.5h8l-.7 17H8.7L8 3.5Z" />
           <path d="M8.4 9h7.2" />

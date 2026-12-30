@@ -1,12 +1,13 @@
 import {Search} from 'lucide-react';
 import {useMemo, useState} from 'react';
-import {MatchTier, RecipeMatch, UserPreferences} from '../types';
-import {CocktailImage} from './CocktailImage';
+import {IngredientDef, MatchTier, RecipeMatch, UserPreferences} from '../types';
+import {CocktailIllustration} from './CocktailIllustration';
 
 type FilterTab = 'make-now' | 'substitutes' | 'almost' | 'all';
 
 interface RecipesViewProps {
   matches: RecipeMatch[];
+  ingredientMap: Record<string, IngredientDef>;
   shelfCount: number;
   preferences: UserPreferences;
   onSelectRecipe: (recipeId: string) => void;
@@ -16,6 +17,7 @@ interface RecipesViewProps {
 
 export function RecipesView({
   matches,
+  ingredientMap,
   shelfCount,
   preferences,
   onSelectRecipe,
@@ -224,7 +226,12 @@ export function RecipesView({
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((match) => (
-            <RecipeCard key={match.recipe.id} match={match} onClick={() => onSelectRecipe(match.recipe.id)} />
+            <RecipeCard
+              key={match.recipe.id}
+              match={match}
+              ingredientMap={ingredientMap}
+              onClick={() => onSelectRecipe(match.recipe.id)}
+            />
           ))}
         </div>
       )}
@@ -234,10 +241,11 @@ export function RecipesView({
 
 interface RecipeCardProps {
   match: RecipeMatch;
+  ingredientMap: Record<string, IngredientDef>;
   onClick: () => void;
 }
 
-function RecipeCard({match, onClick}: RecipeCardProps) {
+function RecipeCard({match, ingredientMap, onClick}: RecipeCardProps) {
   const {recipe, tier, substituted, missingRequired} = match;
 
   let statusLabel = '';
@@ -283,10 +291,9 @@ function RecipeCard({match, onClick}: RecipeCardProps) {
               {match.matched.map((i) => i.ingredientName).join(', ')}
             </p>
           </div>
-          <CocktailImage
-            src={recipe.imageUrl}
-            alt={recipe.name}
-            glass={recipe.glass}
+          <CocktailIllustration
+            recipe={recipe}
+            ingredientMap={ingredientMap}
             size="card"
           />
         </div>

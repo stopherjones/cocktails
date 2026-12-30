@@ -19,7 +19,7 @@ export const CURATED_RECIPES: Recipe[] = [
     instructions: [
       'Add bourbon, simple syrup, and bitters to a mixing glass with ice.',
       'Stir for 25–30 seconds until well chilled and diluted.',
-      'Strain over one large ice cube in a rocks glass.',
+      'Strain over one large ice cube in a tumbler.',
       'Express an orange peel over the glass and drop it in.',
     ],
   },
@@ -38,7 +38,7 @@ export const CURATED_RECIPES: Recipe[] = [
       {ingredientId: 'sweet-vermouth', amount: 1, unit: 'oz'},
     ],
     instructions: [
-      'Combine gin, Campari, and sweet vermouth in a rocks glass or mixing glass over ice.',
+      'Combine gin, Campari, and sweet vermouth in a tumbler or mixing glass over ice.',
       'Stir gently for 20–25 seconds until chilled.',
       'Garnish with a fresh orange peel.',
     ],
@@ -60,7 +60,7 @@ export const CURATED_RECIPES: Recipe[] = [
       {ingredientId: 'salt', amount: null, unit: '', optional: true, note: 'for rim'},
     ],
     instructions: [
-      'Optional: run a lime wedge along half the rim of a rocks glass and dip in salt.',
+      'Optional: run a lime wedge along half the rim of a tumbler and dip in salt.',
       'Shake tequila, triple sec, fresh lime juice, and optional agave with plenty of ice.',
       'Strain over fresh ice into the prepared glass.',
       'Garnish with a lime wheel.',
@@ -126,14 +126,14 @@ export const CURATED_RECIPES: Recipe[] = [
     instructions: [
       'If using egg white, dry shake all ingredients without ice for 10 seconds.',
       'Add ice and shake vigorously until well chilled.',
-      'Strain into a rocks glass over fresh ice (or up in a coupe) and dot with bitters.',
+      'Strain into a tumbler over fresh ice (or up in a coupe) and dot with bitters.',
     ],
   },
   {
     id: 'mojito',
     name: 'Mojito',
     source: 'curated',
-    glass: 'collins',
+    glass: 'highball',
     method: 'Built',
     baseSpirit: 'Rum',
     description: 'Cooling mint, bright lime, rum, and a lively splash of soda.',
@@ -146,7 +146,7 @@ export const CURATED_RECIPES: Recipe[] = [
       {ingredientId: 'club-soda', amount: 2, unit: 'oz'},
     ],
     instructions: [
-      'Gently press mint leaves with lime juice and syrup in the bottom of a Collins glass.',
+      'Gently press mint leaves with lime juice and syrup in the bottom of a highball glass.',
       'Add rum and fill the glass with ice.',
       'Top with club soda, gently lift the mint with a barspoon, and garnish.',
     ],
@@ -195,7 +195,7 @@ export const CURATED_RECIPES: Recipe[] = [
     id: 'tom-collins',
     name: 'Tom Collins',
     source: 'curated',
-    glass: 'collins',
+    glass: 'highball',
     method: 'Built',
     baseSpirit: 'Gin',
     description: 'Tall, sparkling gin lemonade — effortless and deeply refreshing.',
@@ -208,7 +208,7 @@ export const CURATED_RECIPES: Recipe[] = [
     ],
     instructions: [
       'Shake gin, lemon juice, and simple syrup briefly with ice (or stir in glass).',
-      'Strain into a Collins glass filled with fresh ice.',
+      'Strain into a highball glass filled with fresh ice.',
       'Top with chilled club soda and garnish with lemon.',
     ],
   },
@@ -412,7 +412,7 @@ export const CURATED_RECIPES: Recipe[] = [
     ],
     instructions: [
       'Shake tequila, fresh lime juice, and agave syrup vigorously with ice.',
-      'Strain over fresh ice into a rocks glass.',
+      'Strain over fresh ice into a tumbler.',
       'Garnish with a lime wheel.',
     ],
   },
@@ -433,7 +433,7 @@ export const CURATED_RECIPES: Recipe[] = [
     instructions: [
       'Combine bourbon, lemon juice, and honey syrup in a shaker with ice.',
       'Shake hard until cold.',
-      'Strain over a large ice cube in a rocks glass.',
+      'Strain over a large ice cube in a tumbler.',
     ],
   },
   {
@@ -451,7 +451,7 @@ export const CURATED_RECIPES: Recipe[] = [
       {ingredientId: 'mint', amount: 8, unit: 'leaf'},
     ],
     instructions: [
-      'Lightly press mint leaves and simple syrup in the bottom of a chilled cup or rocks glass.',
+      'Lightly press mint leaves and simple syrup in the bottom of a chilled cup or tumbler.',
       'Add bourbon and pack with crushed ice.',
       'Stir until the glass frosts over and crown with a fresh mint sprig.',
     ],
@@ -492,7 +492,7 @@ export const CURATED_RECIPES: Recipe[] = [
       {ingredientId: 'absinthe', amount: 1, unit: 'rinse'},
     ],
     instructions: [
-      'Rinse a chilled rocks glass with a dash of absinthe and discard the excess.',
+      'Rinse a chilled tumbler with a dash of absinthe and discard the excess.',
       'Stir rye, simple syrup, and Peychaud’s bitters with ice for 30 seconds.',
       'Strain neat into the rinsed glass, express a lemon peel over top, and discard it.',
     ],
@@ -514,7 +514,7 @@ export const CURATED_RECIPES: Recipe[] = [
     ],
     instructions: [
       'Shake rum, lime juice, orange liqueur, and orgeat vigorously with ice.',
-      'Pour unstrained into a rocks glass topped with extra crushed ice.',
+      'Pour unstrained into a tumbler topped with extra crushed ice.',
       'Garnish with a mint sprig and spent lime half.',
     ],
   },
@@ -695,7 +695,7 @@ export const CURATED_RECIPES: Recipe[] = [
       {ingredientId: 'heavy-cream', amount: 1, unit: 'oz'},
     ],
     instructions: [
-      'Pour vodka and coffee liqueur over fresh ice in a rocks glass.',
+      'Pour vodka and coffee liqueur over fresh ice in a tumbler.',
       'Slowly float heavy cream over the top and let it swirl (or stir gently).',
     ],
   },
@@ -713,7 +713,7 @@ export const CURATED_RECIPES: Recipe[] = [
       {ingredientId: 'coffee-liqueur', amount: 1, unit: 'oz'},
     ],
     instructions: [
-      'Fill a rocks glass with ice.',
+      'Fill a tumbler with ice.',
       'Add vodka and coffee liqueur, then stir briefly.',
     ],
   },
@@ -740,7 +740,7 @@ export const CURATED_RECIPES: Recipe[] = [
     id: 'bloody-mary',
     name: 'Bloody Mary',
     source: 'curated',
-    glass: 'collins',
+    glass: 'highball',
     method: 'Built',
     baseSpirit: 'Vodka',
     description: 'Savory, peppery daytime staple built with tomato, citrus, and spice.',
@@ -779,7 +779,7 @@ export const CURATED_RECIPES: Recipe[] = [
     instructions: [
       'If using egg white, dry shake without ice for 10 seconds.',
       'Add ice and shake hard until cold.',
-      'Strain over fresh ice into a rocks glass.',
+      'Strain over fresh ice into a tumbler.',
     ],
   },
   {
@@ -799,7 +799,7 @@ export const CURATED_RECIPES: Recipe[] = [
     ],
     instructions: [
       'Shake Scotch, lemon juice, and honey syrup with ice.',
-      'Strain over one large cube in a rocks glass.',
+      'Strain over one large cube in a tumbler.',
       'Finish with a small splash of ginger beer if using ginger for spice.',
     ],
   },
@@ -817,7 +817,7 @@ export const CURATED_RECIPES: Recipe[] = [
       {ingredientId: 'drambuie', amount: 0.75, unit: 'oz'},
     ],
     instructions: [
-      'Add Scotch and Drambuie to a rocks glass over a large ice cube.',
+      'Add Scotch and Drambuie to a tumbler over a large ice cube.',
       'Stir smoothly for 20 seconds and garnish with a lemon twist.',
     ],
   },
@@ -866,7 +866,7 @@ export const CURATED_RECIPES: Recipe[] = [
     id: 'gin-fizz',
     name: 'Gin Fizz',
     source: 'curated',
-    glass: 'collins',
+    glass: 'highball',
     method: 'Shaken',
     baseSpirit: 'Gin',
     description: 'Airy, bright, sparkling gin sour with optional silky egg-white foam.',
@@ -880,7 +880,7 @@ export const CURATED_RECIPES: Recipe[] = [
     ],
     instructions: [
       'Shake gin, lemon juice, syrup, and optional egg white with ice.',
-      'Strain into a chilled Collins glass (no ice).',
+      'Strain into a chilled highball glass (no ice).',
       'Top slowly with cold club soda.',
     ],
   },
@@ -904,7 +904,7 @@ export const CURATED_RECIPES: Recipe[] = [
     instructions: [
       'Combine all ingredients in a mixing glass with ice.',
       'Stir smoothly for 30 seconds until silky and chilled.',
-      'Strain over fresh ice in a rocks glass.',
+      'Strain over fresh ice in a tumbler.',
     ],
   },
   {
@@ -980,7 +980,7 @@ export const CURATED_RECIPES: Recipe[] = [
     ],
     instructions: [
       'Shake mezcal, fresh lime juice, triple sec, and optional agave with plenty of ice.',
-      'Strain over fresh ice in a rocks glass.',
+      'Strain over fresh ice in a tumbler.',
     ],
   },
   {
@@ -988,7 +988,7 @@ export const CURATED_RECIPES: Recipe[] = [
     name: 'Harvey Wallbanger',
     source: 'cocktaildb',
     externalId: '11462',
-    glass: 'collins',
+    glass: 'highball',
     method: 'Built',
     baseSpirit: 'Vodka',
     description: 'Imported from TheCocktailDB (Ordinary Drink).',
@@ -1042,6 +1042,47 @@ export const CURATED_RECIPES: Recipe[] = [
       'Add gin, dry vermouth, and crème de cassis to a mixing glass with ice.',
       'Stir until well chilled and properly diluted.',
       'Strain into a chilled coupe glass and garnish with a lemon twist.',
+    ],
+  },
+  {
+    id: 'jp-special',
+    name: 'JP Special',
+    source: 'curated',
+    glass: 'rocks',
+    method: 'Shaken',
+    baseSpirit: 'Liqueur',
+    description: 'Shaken Drambuie and coffee liqueur topped with chilled cola.',
+    garnish: '',
+    ingredients: [
+      {ingredientId: 'drambuie', amount: 2, unit: 'oz'},
+      {ingredientId: 'coffee-liqueur', amount: 2, unit: 'oz'},
+      {ingredientId: 'cola', amount: 2, unit: 'oz'},
+    ],
+    instructions: [
+      'Shake the Drambuie and coffee liqueur with ice.',
+      'Strain into a tumbler.',
+      'Fill with cola.',
+    ],
+  },
+  {
+    id: 'hot-blonde',
+    name: 'Hot Blonde',
+    source: 'curated',
+    glass: 'highball',
+    method: 'Shaken',
+    baseSpirit: 'Rum',
+    description: 'Shaken white rum, amaretto, and Galliano lengthened with orange juice.',
+    garnish: '',
+    ingredients: [
+      {ingredientId: 'white-rum', amount: 1, unit: 'oz'},
+      {ingredientId: 'amaretto', amount: 1, unit: 'oz'},
+      {ingredientId: 'galliano', amount: 1, unit: 'oz'},
+      {ingredientId: 'orange-juice', amount: 4, unit: 'oz'},
+    ],
+    instructions: [
+      'Shake all the alcoholic ingredients with ice.',
+      'Strain into a highball glass.',
+      'Top with orange juice to taste.',
     ],
   },
 ];

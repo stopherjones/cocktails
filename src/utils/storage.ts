@@ -1,4 +1,3 @@
-import {CURATED_RECIPE_IMAGES} from '../data/recipeImages';
 import {CURATED_RECIPES} from '../data/recipes';
 import {CustomSubstituteRule, IngredientDef, PersistedState, Recipe} from '../types';
 
@@ -39,14 +38,31 @@ export function saveState(state: PersistedState): void {
   }
 }
 
+function normalizeRecipe(recipe: Recipe): Recipe {
+  if ((recipe.glass as string) === 'collins') {
+    return {...recipe, glass: 'highball'};
+  }
+  return recipe;
+}
+
 function normalizeState(raw: Partial<PersistedState>): PersistedState {
+  const rawOverrides =
+    raw.curatedOverrides && typeof raw.curatedOverrides === 'object' ? raw.curatedOverrides : {};
+  const curatedOverrides: Record<string, Recipe> = {};
+  for (const [key, val] of Object.entries(rawOverrides)) {
+    if (isValidRecipe(val)) {
+      curatedOverrides[key] = normalizeRecipe(val);
+    }
+  }
+
   return {
     version: 1,
     shelfIds: Array.isArray(raw.shelfIds) ? Array.from(new Set(raw.shelfIds.filter((s) => typeof s === 'string'))) : [],
     customIngredients: Array.isArray(raw.customIngredients) ? raw.customIngredients.filter(isValidIngredient) : [],
-    customRecipes: Array.isArray(raw.customRecipes) ? raw.customRecipes.filter(isValidRecipe) : [],
-    curatedOverrides:
-      raw.curatedOverrides && typeof raw.curatedOverrides === 'object' ? raw.curatedOverrides : {},
+    customRecipes: Array.isArray(raw.customRecipes)
+      ? raw.customRecipes.filter(isValidRecipe).map(normalizeRecipe)
+      : [],
+    curatedOverrides,
     hiddenCuratedIds: Array.isArray(raw.hiddenCuratedIds)
       ? raw.hiddenCuratedIds.filter((s) => typeof s === 'string')
       : [],
@@ -92,11 +108,9 @@ function isValidRecipe(item: unknown): item is Recipe {
 
 export function getActiveRecipes(state: PersistedState): Recipe[] {
   const hidden = new Set(state.hiddenCuratedIds);
-  const curated = CURATED_RECIPES.filter((r) => !hidden.has(r.id)).map((r) => {
-    const base = state.curatedOverrides[r.id] ?? r;
-    const imageUrl = base.imageUrl ?? CURATED_RECIPE_IMAGES[r.id];
-    return imageUrl ? {...base, imageUrl} : base;
-  });
+  const curated = CURATED_RECIPES.filter((r) => !hidden.has(r.id)).map(
+    (r) => state.curatedOverrides[r.id] ?? r
+  );
   return [...state.customRecipes, ...curated];
 }
 

@@ -1,12 +1,13 @@
 import {Copy, Minus, Pencil, Plus, Trash2, X} from 'lucide-react';
 import {useEffect, useState} from 'react';
-import {GLASS_LABELS, Recipe, RecipeMatch, UserPreferences} from '../types';
+import {GLASS_LABELS, IngredientDef, Recipe, RecipeMatch, UserPreferences} from '../types';
 import {formatMeasurement} from '../utils/units';
-import {CocktailImage} from './CocktailImage';
+import {CocktailIllustration} from './CocktailIllustration';
 import {GlassIcon} from './GlassIcon';
 
 interface RecipeDetailDrawerProps {
   match: RecipeMatch | null;
+  ingredientMap: Record<string, IngredientDef>;
   preferences: UserPreferences;
   onClose: () => void;
   onToggleUnit: (unit: 'oz' | 'ml') => void;
@@ -18,6 +19,7 @@ interface RecipeDetailDrawerProps {
 
 export function RecipeDetailDrawer({
   match,
+  ingredientMap,
   preferences,
   onClose,
   onToggleUnit,
@@ -100,14 +102,11 @@ export function RecipeDetailDrawer({
 
         {/* Scrollable body */}
         <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
-          {recipe.imageUrl && (
-            <CocktailImage
-              src={recipe.imageUrl}
-              alt={recipe.name}
-              glass={recipe.glass}
-              size="hero"
-            />
-          )}
+          <CocktailIllustration
+            recipe={recipe}
+            ingredientMap={ingredientMap}
+            size="hero"
+          />
 
           {recipe.description && (
             <p className="text-sm leading-relaxed text-slate-600">{recipe.description}</p>

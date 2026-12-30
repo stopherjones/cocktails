@@ -1,0 +1,168 @@
+{
+  "app": "Shelfbar",
+  "exportedAt": "2026-12-30T06:19:11.130Z",
+  "data": {
+    "version": 1,
+    "shelfIds": [
+      "gin",
+      "vodka",
+      "white-rum",
+      "tequila",
+      "brandy",
+      "dark-rum",
+      "scotch",
+      "cachaca",
+      "spiced-rum",
+      "triple-sec",
+      "campari",
+      "coffee-liqueur",
+      "dry-vermouth",
+      "aperol",
+      "amaretto",
+      "creme-de-cassis",
+      "drambuie",
+      "cointreau",
+      "irish-cream",
+      "orange-juice",
+      "cranberry-juice",
+      "lime-juice",
+      "lemon-juice",
+      "club-soda",
+      "prosecco",
+      "ginger-beer",
+      "cola",
+      "espresso",
+      "lemon-lime-soda",
+      "tonic-water",
+      "ginger-ale",
+      "lemonade",
+      "simple-syrup",
+      "sugar",
+      "maple-syrup",
+      "honey-syrup",
+      "angostura-bitters",
+      "salt",
+      "black-pepper",
+      "hot-sauce",
+      "hot-water",
+      "nutmeg",
+      "advocaat",
+      "galliano"
+    ],
+    "customIngredients": [],
+    "customRecipes": [
+      {
+        "id": "custom-hot-blonde-my9qvj80",
+        "name": "Hot Blonde",
+        "source": "custom",
+        "glass": "highball",
+        "method": "Shaken",
+        "baseSpirit": "Rum",
+        "description": "Shaken rum cocktail.",
+        "garnish": "",
+        "ingredients": [
+          {
+            "ingredientId": "white-rum",
+            "amount": 1,
+            "unit": "oz"
+          },
+          {
+            "ingredientId": "amaretto",
+            "amount": 1,
+            "unit": "oz"
+          },
+          {
+            "ingredientId": "galliano",
+            "amount": 1,
+            "unit": "oz"
+          },
+          {
+            "ingredientId": "orange-juice",
+            "amount": 4,
+            "unit": "oz"
+          }
+        ],
+        "instructions": [
+          "Shake all the alcoholic ingredients with ice",
+          "Strain into a highball glass",
+          "Top with orange juice to taste"
+        ],
+        "createdAt": "2026-12-30T06:19:06.384Z"
+      },
+      {
+        "id": "custom-jp-special-my9qt8d8",
+        "name": "JP Special",
+        "source": "custom",
+        "glass": "rocks",
+        "method": "Shaken",
+        "baseSpirit": "Other",
+        "description": "Shaken other cocktail.",
+        "garnish": "",
+        "ingredients": [
+          {
+            "ingredientId": "drambuie",
+            "amount": 2,
+            "unit": "oz"
+          },
+          {
+            "ingredientId": "coffee-liqueur",
+            "amount": 2,
+            "unit": "oz"
+          },
+          {
+            "ingredientId": "cola",
+            "amount": 2,
+            "unit": "oz"
+          }
+        ],
+        "instructions": [
+          "Shake the Drambuie and coffee liqueur with ice",
+          "Strain into a rocks glass",
+          "Fill with cola"
+        ],
+        "createdAt": "2026-12-30T06:17:19.004Z"
+      },
+      {
+        "id": "cdb-12224",
+        "externalId": "12224",
+        "name": "Sloe Gin Cocktail",
+        "source": "cocktaildb",
+        "glass": "martini",
+        "method": "Stirred",
+        "baseSpirit": "Gin",
+        "description": "Imported from TheCocktailDB (Ordinary Drink).",
+        "garnish": "",
+        "ingredients": [
+          {
+            "ingredientId": "gin",
+            "amount": 2,
+            "unit": "oz"
+          },
+          {
+            "ingredientId": "dry-vermouth",
+            "amount": 0.25,
+            "unit": "tsp"
+          },
+          {
+            "ingredientId": "orange-bitters",
+            "amount": 1,
+            "unit": "dash"
+          }
+        ],
+        "instructions": [
+          "Stir all ingredients with ice, strain into a cocktail glass, and serve."
+        ],
+        "createdAt": "2026-12-29T09:03:53.960Z"
+      }
+    ],
+    "curatedOverrides": {},
+    "hiddenCuratedIds": [],
+    "customSubstitutes": [],
+    "preferences": {
+      "unit": "oz",
+      "allowFamilyMatches": true,
+      "allowCommonSwaps": true,
+      "allowCitrusSwaps": false
+    }
+  }
+}

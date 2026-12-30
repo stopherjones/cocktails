@@ -21,7 +21,7 @@ import {
 import {matchRecipe, slugifyId} from '../utils/matcher';
 import {parseRecipeText} from '../utils/parser';
 import {formatMeasurement} from '../utils/units';
-import {CocktailImage} from './CocktailImage';
+import {CocktailIllustration} from './CocktailIllustration';
 import {IngredientTypeahead} from './IngredientTypeahead';
 
 type ModalTab = 'paste' | 'manual' | 'cocktaildb';
@@ -815,10 +815,9 @@ export function AddRecipeModal({
                         className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div className="flex items-start gap-3 min-w-0">
-                          <CocktailImage
-                            src={preview.recipe.imageUrl}
-                            alt={preview.recipe.name}
-                            glass={preview.recipe.glass}
+                          <CocktailIllustration
+                            recipe={preview.recipe}
+                            ingredientMap={mergedMap}
                             size="thumb"
                           />
                           <div className="min-w-0">
@@ -898,10 +897,10 @@ export function AddRecipeModal({
                           className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
                         >
                           <div className="flex items-start gap-3 min-w-0">
-                            <CocktailImage
-                              src={summary.strDrinkThumb}
-                              alt={summary.strDrink}
+                            <CocktailIllustration
+                              recipe={cached?.recipe}
                               glass={cached?.recipe.glass ?? 'rocks'}
+                              ingredientMap={mergedMap}
                               size="thumb"
                             />
                             <div className="min-w-0">

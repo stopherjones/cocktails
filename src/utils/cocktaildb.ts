@@ -23,8 +23,7 @@ function mapGlass(raw?: string | null): GlassType {
   if (g.includes('coupe')) return 'coupe';
   if (g.includes('martini') || g.includes('cocktail glass')) return 'martini';
   if (g.includes('old-fashioned') || g.includes('rocks') || g.includes('whiskey')) return 'rocks';
-  if (g.includes('collins')) return 'collins';
-  if (g.includes('highball')) return 'highball';
+  if (g.includes('collins') || g.includes('highball')) return 'highball';
   if (g.includes('flute') || g.includes('champagne')) return 'flute';
   if (g.includes('mug') || g.includes('cup')) return 'mug';
   if (g.includes('hurricane')) return 'hurricane';

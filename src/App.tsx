@@ -316,6 +316,7 @@ export default function App() {
         {view === 'recipes' && (
           <RecipesView
             matches={recipeMatches}
+            ingredientMap={ingredientMap}
             shelfCount={state.shelfIds.length}
             preferences={state.preferences}
             onSelectRecipe={setSelectedRecipeId}
@@ -377,6 +378,7 @@ export default function App() {
       {/* Recipe Detail Drawer */}
       <RecipeDetailDrawer
         match={selectedMatch}
+        ingredientMap={ingredientMap}
         preferences={state.preferences}
         onClose={() => setSelectedRecipeId(null)}
         onToggleUnit={(unit) => handleUpdatePreferences({unit})}
