@@ -1128,4 +1128,23 @@ export const CURATED_RECIPES: Recipe[] = [
       'Double strain into a chilled Nick & Nora glass and garnish with a lime wheel.',
     ],
   },
+  {
+    id: 'rebujito',
+    name: 'Rebujito',
+    source: 'curated',
+    glass: 'highball',
+    method: 'Built',
+    baseSpirit: 'Liqueur',
+    description: 'Refreshing Spanish sherry cocktail — crisp fino sherry lengthened with Sprite and fresh mint.',
+    garnish: 'Mint sprig',
+    ingredients: [
+      {ingredientId: 'dry-sherry', amount: 1, unit: 'part'},
+      {ingredientId: 'lemon-lime-soda', amount: 2, unit: 'part'},
+      {ingredientId: 'mint', amount: 1, unit: 'sprig'},
+    ],
+    instructions: [
+      'Mix 1 part fino sherry with 2 parts Sprite in a highball glass or pitcher.',
+      'Add plenty of ice and fresh mint, then stir gently to combine.',
+    ],
+  },
 ];
